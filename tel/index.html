@@ -449,9 +449,9 @@ function vPrefacTab() {
 }
 function vPtCh(name) {
   var k = ptKey(), all = {}; try { all = JSON.parse(setting('prefac_tab') || '{}') || {}; } catch (e) {}
-  var o = all[k] || {}, c = (o.tab || []).filter(function (x) { return x.ch === name; })[0] || {}, ph = (o.photos || []).filter(function (p) { return p.ch === name; });
+  var o = all[k] || {}, c = (o.tab || []).filter(function (x) { return x.ch === name; })[0] || {}, ph = c.img ? [{ id: c.img }] : (o.photos || []).filter(function (p) { return p.ch === name; });
   var h = '<div class="mbar"><h2 style="flex:1;text-align:center">' + MOIS[S.ptm.getMonth()] + ' ' + S.ptm.getFullYear() + '</h2></div>';
-  h += card('Feuille de ' + esc(name), ph.length || null, ph.map(function (p) {
+  h += card('Feuille corrigée de ' + esc(name), null, ph.map(function (p) {
     var u = 'https://drive.google.com/file/d/' + encodeURIComponent(p.id) + '/view';
     return '<a href="' + u + '" target="_blank" rel="noopener" style="display:block;padding:8px 0"><img src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(p.id) + '&sz=w1200" alt="Feuille de ' + esc(name) + '" style="width:100%;border-radius:8px;display:block" onerror="this.outerHTML=\'<span class=&quot;btn&quot; style=&quot;display:block;text-align:center;padding:12px&quot;>Ouvrir la photo de la feuille</span>\'"></a>';
   }).join('') || '<p class="empty">Pas de photo pour ce chauffeur.</p>');
@@ -487,7 +487,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '30';
+var APPV = '31';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
