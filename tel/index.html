@@ -459,7 +459,7 @@ function vPrefacTab() {
   return h;
 }
 function ptImg(id, name) {
-  return '<a href="https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view" target="_blank" rel="noopener" style="display:block;padding:8px 0"><img src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1200" alt="Feuille de ' + esc(name) + '" style="width:100%;border-radius:8px;display:block" onerror="this.outerHTML=\'<span class=&quot;btn&quot; style=&quot;display:block;text-align:center;padding:12px&quot;>Ouvrir la photo de la feuille</span>\'"></a>';
+  return '<a href="https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view" target="_blank" rel="noopener" data-pf="' + esc(id) + '" style="display:block;padding:8px 0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none"><img src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1200" alt="Feuille de ' + esc(name) + '" style="width:100%;border-radius:8px;display:block" onerror="this.outerHTML=\'<span class=&quot;btn&quot; style=&quot;display:block;text-align:center;padding:12px&quot;>Ouvrir la photo de la feuille</span>\'"></a>';
 }
 function vPtCh(name) {
   var P = ptData(), k = P.k, o = P.o, mn = MOIS[S.ptm.getMonth()] + ' ' + S.ptm.getFullYear();
@@ -568,7 +568,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '46';
+var APPV = '47';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
@@ -578,6 +578,45 @@ function checkVersion() {
 }
 checkVersion();
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') checkVersion(); });
+
+/* ---------- Préfacs : appui long sur une feuille → Supprimer ---------- */
+var pfT = null, pfFired = false, pfX = 0, pfY = 0;
+function pfStart(e) {
+  var a = e.target.closest && e.target.closest('[data-pf]'); if (!a) return;
+  var p = e.touches ? e.touches[0] : e; pfX = p.clientX; pfY = p.clientY; pfFired = false;
+  clearTimeout(pfT);
+  pfT = setTimeout(function () { pfFired = true; if (navigator.vibrate) try { navigator.vibrate(30); } catch (x) {} pfAsk(a.getAttribute('data-pf')); }, 650);
+}
+function pfMove(e) { if (!pfT) return; var p = e.touches ? e.touches[0] : e; if (Math.abs(p.clientX - pfX) > 10 || Math.abs(p.clientY - pfY) > 10) { clearTimeout(pfT); pfT = null; } }
+function pfEnd() { clearTimeout(pfT); pfT = null; }
+document.addEventListener('touchstart', pfStart, { passive: true });
+document.addEventListener('touchmove', pfMove, { passive: true });
+document.addEventListener('touchend', pfEnd);
+document.addEventListener('touchcancel', pfEnd);
+document.addEventListener('mousedown', function (e) { if (e.button === 0) pfStart(e); });
+document.addEventListener('mousemove', pfMove);
+document.addEventListener('mouseup', pfEnd);
+document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('[data-pf]')) e.preventDefault(); });
+document.addEventListener('click', function (e) { if (pfFired && e.target.closest && e.target.closest('[data-pf]')) { e.preventDefault(); e.stopPropagation(); pfFired = false; } }, true);
+function pfAsk(id) {
+  var old = document.getElementById('pfask'); if (old) old.remove();
+  var d = document.createElement('div'); d.id = 'pfask';
+  d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(11,31,58,.55);display:flex;align-items:flex-end;justify-content:center';
+  d.innerHTML = '<div style="background:#fff;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));font:15px system-ui,sans-serif;color:#0F172A">' +
+    '<div style="font-weight:700;font-size:17px;margin-bottom:6px">Supprimer cette feuille ?</div>' +
+    '<div style="color:#475569;margin-bottom:14px">Elle sera retirée de l’appli et mise à la corbeille du Drive. Si le chauffeur était déjà contrôlé avec cette feuille, il repassera en attente.</div>' +
+    '<button type="button" id="pfok" style="display:block;width:100%;padding:14px;font-size:17px;font-weight:700;border:0;border-radius:10px;background:#B91C1C;color:#fff;margin-bottom:8px">Supprimer</button>' +
+    '<button type="button" id="pfno" style="display:block;width:100%;padding:13px;font-size:16px;border:1px solid #CBD5E1;border-radius:10px;background:#fff;color:#0F172A">Annuler</button></div>';
+  document.body.appendChild(d);
+  var close = function () { d.remove(); };
+  d.addEventListener('click', function (e) { if (e.target === d) close(); });
+  document.getElementById('pfno').onclick = function (e) { e.stopPropagation(); close(); };
+  document.getElementById('pfok').onclick = function (e) {
+    e.stopPropagation(); var b = this; b.disabled = true; b.textContent = 'Suppression…';
+    ask({ cmd: 'delpf', id: id, mois: ptKey() }, function () { close(); toast('Feuille supprimée'); refresh(); },
+      function (msg) { close(); toast('Échec de la suppression : ' + msg); });
+  };
+}
 </script>
 </body>
 </html>

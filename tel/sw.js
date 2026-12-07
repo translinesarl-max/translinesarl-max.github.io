@@ -1,4 +1,4 @@
-var C = 'transline-tel-v17';
+var C = 'transline-tel-v18';
 var SHELL = ['./', './index.html', './style.css', './manifest.webmanifest', '../icon-192.png', '../icon-512.png'];
 self.addEventListener('install', function (e) {
   self.skipWaiting();
