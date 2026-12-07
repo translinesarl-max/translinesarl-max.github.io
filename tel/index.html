@@ -239,7 +239,7 @@ function render() {
   else if (S.tab === 'sal') h = vList('Salaries');
   else if (S.tab === 'ff') h = vFFour();
   else if (S.tab === 'fl') h = vFlotte();
-  else if (S.tab === 'pf') h = '<section class="card"><div class="band"><span>Préfac</span></div><div class="list"><button type="button" class="row" data-view="ptab"><img src="logo-tab.png" alt="TAB" style="height:34px;width:auto;display:block"><span style="font-size:22px;color:#94A3B8">›</span></button><button type="button" class="row" data-view="pgf"><span class="who">GEODIS FRANCE</span><span style="font-size:22px;color:#94A3B8">›</span></button></div></section>';
+  else if (S.tab === 'pf') h = '<section class="card"><div class="band"><span>Préfac</span></div><div class="list"><button type="button" class="row" data-view="ptab"><img src="logo-tab.png" alt="TAB" style="height:28px;width:auto;display:block"><span style="font-size:22px;color:#94A3B8">›</span></button><button type="button" class="row" data-view="pgf"><span class="who">GEODIS FRANCE</span><span style="font-size:22px;color:#94A3B8">›</span></button></div></section>';
   else h = vHome();
   m.className = D && S.tab === 'home' ? 'home' : '';
   m.innerHTML = h;
