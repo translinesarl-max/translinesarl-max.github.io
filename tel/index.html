@@ -442,10 +442,6 @@ function vPrefacTab() {
   var att = {}; (D.Planning || []).forEach(function (x) { var v = String(x.Valeur || '').trim().toLowerCase(); if (String(x.Date || '').slice(0, 7) === k && (v === 'tab' || v === 'relais nuit') && x.Conducteur && !faits[x.Conducteur]) att[x.Conducteur] = 1; });
   var al = Object.keys(att).sort();
   h += card('En attente de contrôle', al.length, al.map(function (n) { return '<div class="row ro"><span class="who">' + esc(n) + '</span></div>'; }).join('') || '<p class="empty">Tous les chauffeurs du planning sont contrôlés.</p>');
-  h += card('Photos des feuilles', ph.length, ph.map(function (p) {
-    var d = parse(p.le);
-    return '<a class="row" style="text-decoration:none" href="https://drive.google.com/file/d/' + encodeURIComponent(p.id) + '/view" target="_blank" rel="noopener"><span><span class="who">' + esc(p.ch || p.nom || 'Feuille') + '</span><br><span class="what">Envoyée le ' + (d ? fmt(d) : esc(p.le || '')) + '</span></span><span style="font-size:22px;color:#94A3B8">›</span></a>';
-  }).join('') || '<p class="empty">Aucune feuille pour ce mois.</p>');
   return h;
 }
 function vPtCh(name) {
@@ -488,7 +484,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '32';
+var APPV = '33';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
