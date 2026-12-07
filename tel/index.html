@@ -216,8 +216,7 @@ function vList(table) {
   var c = TBL[table], q = S.q.toLowerCase();
   var rows = ((D && D[table]) || []).filter(function (r) { return !q || String(r[c.name]).toLowerCase().indexOf(q) >= 0; })
     .sort(function (a, b) { return String(a[c.name]).localeCompare(String(b[c.name]), 'fr', { numeric: true }); });
-  var h = '<input class="search" id="q" type="search" placeholder="' + (table === 'Vehicules' ? 'Chercher un camion' : 'Chercher un salarié') + '" value="' + esc(S.q) + '">';
-  return h + '<section class="card"><div class="band"><span>' + (table === 'Vehicules' ? 'Camions' : 'Salariés') + '</span>' + nrB(rows.filter(function (r) { return c.dates.some(function (f) { var s = stat(r[f]); return s && s.k === 'r'; }); }).length) + '</div><div class="list">' + (rows.map(function (r) {
+  return '<section class="card"><div class="band"><span>' + (table === 'Vehicules' ? 'Camions' : 'Salariés') + '</span>' + nrB(rows.filter(function (r) { return c.dates.some(function (f) { var s = stat(r[f]); return s && s.k === 'r'; }); }).length) + '</div><div class="list">' + (rows.map(function (r) {
     var worst = null;
     c.dates.forEach(function (f) { var s = stat(r[f]); if (s && (!worst || s.days < worst.days)) { worst = s; worst.f = f; } });
     return '<button type="button" class="row" data-fiche="' + table + '" data-id="' + esc(r.id) + '"><span><span class="who">' + esc(r[c.name]) + '</span>' +
