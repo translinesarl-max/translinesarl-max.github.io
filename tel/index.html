@@ -160,7 +160,9 @@ function vFFour() {
   var l = (all[k] || []).slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; }), ht = 0, tva = 0, ttc = 0;
   l.forEach(function (x) { ht += num(x.ht); tva += num(x.tva); ttc += num(x.ttc); });
   var h = '<div class="mbar"><button type="button" data-ffm="-1" aria-label="Mois précédent">‹</button><h2>' + MOIS[S.ffm.getMonth()] + ' ' + S.ffm.getFullYear() + '</h2><button type="button" data-ffm="1" aria-label="Mois suivant">›</button></div>';
-  h += '<a class="btn pri" style="display:block;text-align:center;margin:0 0 12px;padding:14px;font-size:17px;text-decoration:none" href="https://drive.google.com/drive/folders/1HDrzDzBEFkPLZLJwdAmIEOLQ3nXLDoov" target="_blank" rel="noopener">📷 Saisie de facture</a>';
+  var att = []; try { att = JSON.parse(setting('ff_attente') || '[]') || []; } catch (e) {}
+  h += '<button type="button" class="btn pri" data-act="ffphoto" style="display:block;width:100%;text-align:center;margin:0 0 8px;padding:14px;font-size:17px"' + (S.ffup ? ' disabled' : '') + '>' + (S.ffup ? 'Envoi en cours…' : '📷 Saisie de facture') + '</button>';
+  if (att.length) h += '<p class="hint" style="margin:0 0 12px;text-align:center;font-weight:700;color:#B45309">' + att.length + ' photo' + (att.length > 1 ? 's' : '') + ' en attente de saisie</p>';
   h += '<div class="kpi"><div><small>Total du mois HT</small><b>' + money(ht) + '</b></div><div><small>TTC · ' + l.length + ' facture' + (l.length > 1 ? 's' : '') + '</small><b>' + money(ttc) + '</b></div></div>';
   return h + card('Factures fournisseurs', l.length, l.map(function (x) { var d = parse(x.d);
     return '<div class="row ro"><span><span class="who">' + esc(x.f) + '</span><br><span class="what">' + (d ? fmt(d) : '') + (x.o ? ' · ' + esc(x.o) : '') + '</span></span><span class="when"><span class="pill">' + money(x.ht) + ' HT</span>' + (x.n ? '<small>Fact. ' + esc(x.n) + '</small>' : '') + '</span></div>'; }).join('') || '<p class="empty">Aucune facture fournisseur ce mois-ci.</p>');
@@ -359,11 +361,36 @@ document.addEventListener('click', function (e) {
   if (b.dataset.ffm) { S.ffm = new Date(S.ffm.getFullYear(), S.ffm.getMonth() + (+b.dataset.ffm), 1); render(); return; }
   if (b.dataset.month) { S.month = new Date(S.month.getFullYear(), S.month.getMonth() + (+b.dataset.month), 1); render(); return; }
   if (b.dataset.view) { S.fiche = { view: b.dataset.view, prev: S.fiche }; push('fiche'); renderLayer(); return; }
+  if (a === 'ffphoto') { ffPick(); return; }
   if (a === 'close') { closeTop(); return; }
   if (a === 'retry') { startPont(); render(); return; }
   if (a === 'login') { location.href = APP; return; }
 });
 document.addEventListener('input', function (e) { if (e.target.id === 'q') { S.q = e.target.value; var p = e.target.selectionStart; render(); var q = document.getElementById('q'); q.focus(); q.setSelectionRange(p, p); } });
+
+/* ---------- Photo de facture fournisseur ---------- */
+function ffPick() {
+  var i = document.getElementById('ffin');
+  if (!i) { i = document.createElement('input'); i.type = 'file'; i.id = 'ffin'; i.accept = 'image/*,application/pdf'; i.multiple = true; i.style.display = 'none'; document.body.appendChild(i);
+    i.addEventListener('change', function () { var fs = [].slice.call(i.files || []); i.value = ''; if (fs.length) ffSend(fs, 0, 0); }); }
+  i.click();
+}
+function ffPrep(f, cb) {
+  if (!/^image\//.test(f.type)) { var r = new FileReader(); r.onload = function () { cb(String(r.result).split(',')[1], f.type || 'application/pdf', f.name); }; r.readAsDataURL(f); return; }
+  var u = URL.createObjectURL(f), im = new Image();
+  im.onload = function () { var k = Math.min(1, 1800 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+    var d = new Date(), nm = 'Facture ' + iso(d) + ' ' + String(d.getHours()).padStart(2, '0') + 'h' + String(d.getMinutes()).padStart(2, '0') + 'm' + String(d.getSeconds()).padStart(2, '0') + '.jpg';
+    cb(c.toDataURL('image/jpeg', 0.82).split(',')[1], 'image/jpeg', nm); };
+  im.onerror = function () { URL.revokeObjectURL(u); var r = new FileReader(); r.onload = function () { cb(String(r.result).split(',')[1], f.type || 'image/jpeg', f.name); }; r.readAsDataURL(f); };
+  im.src = u;
+}
+function ffSend(fs, k, okN) {
+  if (k >= fs.length) { S.ffup = false; render(); toast(okN ? okN + ' facture' + (okN > 1 ? 's envoyées' : ' envoyée') : 'Aucune facture envoyée'); refresh(); return; }
+  S.ffup = true; render();
+  ffPrep(fs[k], function (b64, mime, name) {
+    ask({ cmd: 'upload', b64: b64, mime: mime, name: name }, function () { ffSend(fs, k + 1, okN + 1); }, function (msg) { S.ffup = false; render(); toast('Échec de l’envoi : ' + msg); });
+  });
+}
 
 /* ---------- Démarrage ---------- */
 TODAY = today();
@@ -372,7 +399,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '19';
+var APPV = '20';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
