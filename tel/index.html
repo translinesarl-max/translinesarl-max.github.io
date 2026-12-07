@@ -438,9 +438,10 @@ function vPrefacTab() {
     return '<button type="button" class="row" data-view="ptch" data-veh="' + esc(c.ch || '') + '"><span><span class="who">' + esc(c.ch || '—') + '</span><br><span class="what">' + esc(c.res || '') + '</span></span><span style="font-size:22px;color:#94A3B8">›</span></button>';
   }).join(''));
   var col = { ok: '#16A34A', ecart: '#DC2626', attente: '#D97706' }, lab = { ok: 'OK', ecart: 'Écart', attente: 'À voir' };
-  if (res.length || !(o.tab || []).length) h += card('Contrôle', res.length, (o.note ? '<p class="empty" style="text-align:left">' + esc(o.note) + '</p>' : '') + (res.map(function (x) {
-    return '<div class="row ro top"><span><span class="who">' + esc(x.ch || '—') + '</span><br><span class="what">' + esc(x.d || '') + '</span>' + (x.n ? '<span class="desc">' + esc(x.n) + '</span>' : '') + '</span><span class="when">' + (x.st ? '<span class="pill" style="background:' + (col[x.st] || '#64748B') + ';color:#fff">' + (lab[x.st] || esc(x.st)) + '</span>' : '') + '</span></div>';
-  }).join('') || '<p class="empty">Pas encore contrôlé.</p>'));
+  var faits = {}; tb.forEach(function (c) { faits[c.ch] = 1; });
+  var att = {}; (D.Planning || []).forEach(function (x) { var v = String(x.Valeur || '').trim().toLowerCase(); if (String(x.Date || '').slice(0, 7) === k && (v === 'tab' || v === 'relais nuit') && x.Conducteur && !faits[x.Conducteur]) att[x.Conducteur] = 1; });
+  var al = Object.keys(att).sort();
+  h += card('En attente de contrôle', al.length, al.map(function (n) { return '<div class="row ro"><span class="who">' + esc(n) + '</span></div>'; }).join('') || '<p class="empty">Tous les chauffeurs du planning sont contrôlés.</p>');
   h += card('Photos des feuilles', ph.length, ph.map(function (p) {
     var d = parse(p.le);
     return '<a class="row" style="text-decoration:none" href="https://drive.google.com/file/d/' + encodeURIComponent(p.id) + '/view" target="_blank" rel="noopener"><span><span class="who">' + esc(p.ch || p.nom || 'Feuille') + '</span><br><span class="what">Envoyée le ' + (d ? fmt(d) : esc(p.le || '')) + '</span></span><span style="font-size:22px;color:#94A3B8">›</span></a>';
@@ -487,7 +488,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '31';
+var APPV = '32';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
