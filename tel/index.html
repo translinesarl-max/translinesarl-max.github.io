@@ -427,8 +427,8 @@ function vPrefacTab() {
   var o = all[k] || {}, ph = o.photos || [], res = o.res || [], mn = MOIS[S.ptm.getMonth()] + ' ' + S.ptm.getFullYear();
   var h = '<div class="mbar"><button type="button" data-ptm="-1" aria-label="Mois précédent">‹</button><h2>' + mn + '</h2><button type="button" data-ptm="1" aria-label="Mois suivant">›</button></div>';
   h += '<button type="button" class="btn pri" data-act="ptphoto" style="display:block;width:100%;text-align:center;margin:0 0 8px;padding:14px;font-size:17px"' + (S.ptup ? ' disabled' : '') + '>' + (S.ptup ? 'Envoi en cours…' : '📷 Saisie des feuilles chauffeurs') + '</button>';
-  var q = 'Contrôle la préfac TAB de ' + mn.toLowerCase() + ' dans Transline. Les photos des feuilles des chauffeurs sont dans mon Google Drive, dossier « Préfacs TAB » (id 1OpHIX9bMHEVevq3EelM1sJonZUDfESjF) ; la liste est dans la feuille Transline – Données, onglet Reglages, clé prefac_tab, mois ' + k + '. Je t’envoie la préfac. Fais le contrôle comme dans les skills km-chauffeur-tab et controle-km-prefac-tab, puis enregistre le résultat dans prefac_tab["' + k + '"].res pour qu’il s’affiche dans l’appli.';
-  h += '<a class="btn" style="display:block;text-align:center;margin:0 0 8px;padding:12px;font-size:16px;text-decoration:none" href="https://claude.ai/new?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">🔔 Prévenir Claude de contrôler</a>';
+  var q = 'Préfac TAB de ' + mn.toLowerCase() + ' : les photos des feuilles des chauffeurs sont dans mon Google Drive, dossier « Préfacs TAB » (id 1OpHIX9bMHEVevq3EelM1sJonZUDfESjF) ; la liste est dans la feuille Transline – Données, onglet Reglages, clé prefac_tab, mois ' + k + '. Fais uniquement la première étape : pour chaque feuille, envoie-moi la feuille avec les annotations en rouge, comme dans la skill km-chauffeur-tab. Ne fais rien d’autre pour l’instant.';
+  h += '<a class="btn" style="display:block;text-align:center;margin:0 0 8px;padding:12px;font-size:16px;text-decoration:none" href="https://claude.ai/new?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">🔔 Prévenir Claude</a>';
   var col = { ok: '#16A34A', ecart: '#DC2626', attente: '#D97706' }, lab = { ok: 'OK', ecart: 'Écart', attente: 'À voir' };
   h += card('Contrôle', res.length, (o.note ? '<p class="empty" style="text-align:left">' + esc(o.note) + '</p>' : '') + (res.map(function (x) {
     return '<div class="row ro top"><span><span class="who">' + esc(x.ch || '—') + '</span><br><span class="what">' + esc(x.d || '') + '</span>' + (x.n ? '<span class="desc">' + esc(x.n) + '</span>' : '') + '</span><span class="when">' + (x.st ? '<span class="pill" style="background:' + (col[x.st] || '#64748B') + ';color:#fff">' + (lab[x.st] || esc(x.st)) + '</span>' : '') + '</span></div>';
@@ -460,7 +460,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '27';
+var APPV = '28';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
