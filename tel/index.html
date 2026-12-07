@@ -496,7 +496,7 @@ function vPtCh(name) {
   h += card('Feuille corrigée de ' + esc(name), null, c.img ? ptImg(c.img, name) : (ph.map(function (p) { return ptImg(p.id, name); }).join('') || '<p class="empty">Pas de photo.</p>'));
   var rs = c.rows || [], tt = c.tot || {};
   var td = 'padding:6px 3px;text-align:center;border-bottom:1px solid #EEF2F7;font-size:14px';
-  var t = '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr>' + ['Jour', 'Km TAB', 'Km Samsara', 'Feuille chauff', 'Planning Transline'].map(function (x) { return '<th style="' + td + ';font-size:11px;color:#64748B;font-weight:600">' + x + '</th>'; }).join('') + '</tr>';
+  var t = '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr>' + ['Jour', 'Km TAB', 'Km Samsara', 'Feuille chauff', 'Planning'].map(function (x) { return '<th style="' + td + ';font-size:11px;color:#64748B;font-weight:600">' + x + '</th>'; }).join('') + '</tr>';
   t += rs.map(function (r) { var bad = r.st === 'ecart', st = td + (bad ? ';background:#FEE2E2;color:#B91C1C;font-weight:700' : ''); return '<tr>' + [r.j, r.t, r.s, r.f, r.p].map(function (v) { return '<td style="' + st + '">' + esc(v == null || v === '' ? '—' : String(v)) + '</td>'; }).join('') + '</tr>'; }).join('');
   t += '<tr>' + ['Total', tt.t, tt.s, tt.f, tt.p].map(function (v) { return '<td style="' + td + ';font-weight:700;border-top:2px solid #CBD5E1;border-bottom:none">' + esc(v == null ? '' : String(v)) + '</td>'; }).join('') + '</tr></table>';
   var nb = function (v) { return parseFloat(String(v == null ? '' : v).replace(/[^\d.,-]/g, '').replace(',', '.')); }, df = nb(tt.t) - nb(tt.s);
