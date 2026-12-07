@@ -239,7 +239,7 @@ function render() {
   else if (S.tab === 'sal') h = vList('Salaries');
   else if (S.tab === 'ff') h = vFFour();
   else if (S.tab === 'fl') h = vFlotte();
-  else if (S.tab === 'pf') h = '<section class="card"><div class="band"><span>Préfac</span></div><div class="list"><button type="button" class="row" data-view="ptab"><span><span class="who">TAB</span><br><span class="what">Feuilles des chauffeurs et contrôle, mois par mois</span></span><span style="font-size:22px;color:#94A3B8">›</span></button></div></section>';
+  else if (S.tab === 'pf') h = '<section class="card"><div class="band"><span>Préfac</span></div><div class="list"><button type="button" class="row" data-view="ptab"><span class="who">TAB</span><span style="font-size:22px;color:#94A3B8">›</span></button></div></section>';
   else h = vHome();
   m.className = D && S.tab === 'home' ? 'home' : '';
   m.innerHTML = h;
@@ -484,7 +484,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '33';
+var APPV = '34';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
