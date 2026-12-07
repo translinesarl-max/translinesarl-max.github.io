@@ -319,8 +319,8 @@ function vEntretien(veh) {
       '<span class="when">' + (num(e['Montant HT']) ? '<span class="pill">' + money(e['Montant HT']) + ' HT</span>' : '') + (e['N° de facture'] ? '<small>Fact. ' + esc(e['N° de facture']) + '</small>' : '') + '</span></div>';
   }).join('') || '<p class="empty">Aucune intervention enregistrée.</p>');
 }
-function layerShell(title, body) {
-  return '<div class="layer"><header><div class="logo"><button type="button" class="back" data-act="close" aria-label="Retour">‹</button>' + esc(title) + '</div>' + document.getElementById('sync').outerHTML.replace('id="sync"', '') + '</header><div class="body">' + body + '<p class="hint" style="margin-top:12px">Consultation seulement · les modifications se font sur l’ordinateur</p></div></div>';
+function layerShell(title, body, noHint) {
+  return '<div class="layer"><header><div class="logo"><button type="button" class="back" data-act="close" aria-label="Retour">‹</button>' + esc(title) + '</div>' + document.getElementById('sync').outerHTML.replace('id="sync"', '') + '</header><div class="body">' + body + (noHint ? '' : '<p class="hint" style="margin-top:12px">Consultation seulement · les modifications se font sur l’ordinateur</p>') + '</div></div>';
 }
 function renderLayer() {
   var L = document.getElementById('layer'), h = '', F = S.fiche;
@@ -328,13 +328,13 @@ function renderLayer() {
     var cg = sortCg(D.Conges || []), isC = function (c) { return c.Type === 'Congés'; };
     h = layerShell('Congés et journées', card('Congés', cg.filter(isC).length, congeRows(cg.filter(isC)) || '<p class="empty">Aucun congé.</p>') + card('Journées', cg.filter(function (c) { return !isC(c); }).length, congeRows(cg.filter(function (c) { return !isC(c); })) || '<p class="empty">Aucune journée.</p>'));
   } else if (F && F.view === 'ptab') {
-    h = layerShell('Préfac TAB', vPrefacTab());
+    h = layerShell('Préfac TAB', vPrefacTab(), 1);
   } else if (F && F.view === 'ptch') {
-    h = layerShell('Préfac TAB · ' + F.veh, vPtCh(F.veh));
+    h = layerShell('Préfac TAB · ' + F.veh, vPtCh(F.veh), 1);
   } else if (F && F.view === 'pgf') {
-    h = layerShell('Préfac GEODIS FRANCE', vPrefacGF());
+    h = layerShell('Préfac GEODIS FRANCE', vPrefacGF(), 1);
   } else if (F && F.view === 'pgfch') {
-    h = layerShell('GEODIS FRANCE · ' + F.veh, vGfCh(F.veh));
+    h = layerShell('GEODIS FRANCE · ' + F.veh, vGfCh(F.veh), 1);
   } else if (F && F.view === 'entv') {
     h = layerShell('Carnet ' + F.veh, vEntretien(F.veh));
   } else if (F && F.view === 'ent') {
@@ -438,15 +438,19 @@ function vPrefacTab() {
   var tb = o.tab || [], chev = '<span style="font-size:22px;color:#94A3B8">›</span>';
   var band = function (html, bg) { return html.replace('<div class="band">', '<div class="band" style="background:' + bg + ';padding:7px 14px;font-size:15px">'); };
   var fr = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F'); };
-  var stat = function (c) { var rs = c.rows || [], nj = rs.length, km = rs.reduce(function (a, r) { var v = parseInt(String(r.t == null ? '' : r.t).replace(/\s/g, ''), 10); return a + (isNaN(v) ? 0 : v); }, 0); return { nj: nj, sup: Math.max(0, km - nj * 260) }; };
-  if (tb.length) { var TJ = 0, TS = 0; tb.forEach(function (c) { var x = stat(c); TJ += x.nj; TS += x.sup; });
-    h += '<p style="text-align:center;margin:4px 0 8px;font-weight:700;font-size:15px;color:#A5211D">' + TJ + ' jour' + (TJ > 1 ? 's' : '') + ' validé' + (TJ > 1 ? 's' : '') + ' + ' + fr(TS) + ' km supplémentaires</p>'; }
+  var isRel = function (r) { return /relais/i.test(String(r.n || '')); };
+  var stat = function (c) { var all = c.rows || [], rs = all.filter(function (r) { return !isRel(r); }), nj = rs.length, nr = all.length - nj, km = rs.reduce(function (a, r) { var v = parseInt(String(r.t == null ? '' : r.t).replace(/\s/g, ''), 10); return a + (isNaN(v) ? 0 : v); }, 0); return { nj: nj, nr: nr, sup: Math.max(0, km - nj * 260) }; };
+  var jtxt = function (nj, nr) { return nj + ' jour' + (nj > 1 ? 's' : '') + (nr ? ' + ' + nr + ' relais' : ''); };
+  if (tb.length) { var TJ = 0, TR = 0, TS = 0; tb.forEach(function (c) { var x = stat(c); TJ += x.nj; TR += x.nr; TS += x.sup; });
+    var pen = (o.pen == null || o.pen === '') ? '—' : esc(String(o.pen));
+    var cell = function (lab, val) { return '<div style="flex:1;text-align:center;min-width:0"><div style="font-size:12px;color:#64748B;font-weight:600">' + lab + '</div><div style="font-size:15px;font-weight:800;color:#A5211D;white-space:nowrap">' + val + '</div></div>'; };
+    h += '<div style="display:flex;align-items:center;margin:4px 0 10px;padding:7px 6px;border:1px solid #CBD5E1;border-radius:10px;background:#fff">' + cell('Jours :', TJ + (TR ? ' + ' + TR + ' relais' : '')) + '<span style="width:1px;align-self:stretch;background:#E2E8F0"></span>' + cell('Kms suppl :', fr(TS) + ' km') + '<span style="width:1px;align-self:stretch;background:#E2E8F0"></span>' + cell('Pénalité appli :', pen) + '</div>'; }
   var sel = S.gfsel || (S.gfsel = {}), nsel = Object.keys(sel).length;
   var gfRow = function (n, inner) { var on = !!sel[n]; return '<button type="button" class="row" data-view="pgfch" data-veh="' + esc(n) + '" data-gfsel="' + esc(n) + '"' + (on ? ' style="background:#DBEAFE"' : '') + '>' + inner + (on ? '<span style="width:26px;height:26px;border-radius:50%;background:#1D4ED8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">✓</span>' : chev) + '</button>'; };
   if (nsel) h += '<div style="display:flex;align-items:center;gap:8px;margin:8px 0;padding:10px 12px;background:#1D4ED8;color:#fff;border-radius:10px;font-weight:600"><span style="flex:1">' + nsel + ' chauffeur' + (nsel > 1 ? 's' : '') + ' sélectionné' + (nsel > 1 ? 's' : '') + '</span><button type="button" data-act="gfselno" style="background:#fff;color:#1D4ED8;border:0;border-radius:8px;padding:6px 10px;font-weight:700">Annuler</button></div>';
   if (tb.length) h += band(card('Chauffeurs contrôlés', tb.length, tb.map(function (c) {
-    var x = stat(c), nj = x.nj, sup = x.sup;
-    var info = '<span style="margin-left:auto;font-weight:600;color:#334155;white-space:nowrap">' + nj + ' jour' + (nj > 1 ? 's' : '') + ' + ' + fr(sup) + ' km</span>';
+    var x = stat(c), sup = x.sup;
+    var info = '<span style="margin-left:auto;font-weight:600;color:#334155;white-space:nowrap' + (x.nr ? ';font-size:14px' : '') + '">' + jtxt(x.nj, x.nr) + ' + ' + fr(sup) + ' km</span>';
     return '<button type="button" class="row" data-view="ptch" data-veh="' + esc(c.ch || '') + '"><span class="who">' + esc(c.ch || '—') + '</span>' + info + chev + '</button>';
   }).join('')), '#15803D');
   var faits = {}; tb.forEach(function (c) { faits[c.ch] = 1; });
