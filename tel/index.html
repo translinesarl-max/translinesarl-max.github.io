@@ -239,7 +239,7 @@ function render() {
   else if (S.tab === 'sal') h = vList('Salaries');
   else if (S.tab === 'ff') h = vFFour();
   else if (S.tab === 'fl') h = vFlotte();
-  else if (S.tab === 'pf') h = '<section class="card"><div class="band"><span>Préfac</span></div><div class="list"><button type="button" class="row" data-view="ptab"><span class="who">TAB</span><span style="font-size:22px;color:#94A3B8">›</span></button><button type="button" class="row" data-view="pgf"><span class="who">Geodis France</span><span style="font-size:22px;color:#94A3B8">›</span></button></div></section>';
+  else if (S.tab === 'pf') h = '<section class="card"><div class="band"><span>Préfac</span></div><div class="list"><button type="button" class="row" data-view="ptab"><span class="who">TAB</span><span style="font-size:22px;color:#94A3B8">›</span></button><button type="button" class="row" data-view="pgf"><span class="who">GEODIS FRANCE</span><span style="font-size:22px;color:#94A3B8">›</span></button></div></section>';
   else h = vHome();
   m.className = D && S.tab === 'home' ? 'home' : '';
   m.innerHTML = h;
@@ -332,9 +332,9 @@ function renderLayer() {
   } else if (F && F.view === 'ptch') {
     h = layerShell('Préfac TAB · ' + F.veh, vPtCh(F.veh));
   } else if (F && F.view === 'pgf') {
-    h = layerShell('Préfac Geodis France', vPrefacGF());
+    h = layerShell('Préfac GEODIS FRANCE', vPrefacGF());
   } else if (F && F.view === 'pgfch') {
-    h = layerShell('Geodis France · ' + F.veh, vGfCh(F.veh));
+    h = layerShell('GEODIS FRANCE · ' + F.veh, vGfCh(F.veh));
   } else if (F && F.view === 'entv') {
     h = layerShell('Carnet ' + F.veh, vEntretien(F.veh));
   } else if (F && F.view === 'ent') {
