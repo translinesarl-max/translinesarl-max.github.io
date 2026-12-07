@@ -104,11 +104,12 @@ var ICON = {
   pl: '<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/>',
   tr: '<path d="M7 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M17 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M5 17h-2v-11a1 1 0 0 1 1 -1h9v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5"/>',
   sal: '<path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/>',
+  ff: '<path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2"/><path d="M14 8h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5m2 0v1.5m0 -9v1.5"/>',
   vi: '<path d="M7.502 19.423c2.602 2.105 6.395 2.105 8.996 0c2.602 -2.105 3.262 -5.708 1.566 -8.546l-4.89 -7.26c-.42 -.625 -1.287 -.803 -1.936 -.397a1.376 1.376 0 0 0 -.41 .397l-4.893 7.26c-1.695 2.838 -1.035 6.441 1.567 8.546z"/>'
 };
 function svg(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>'; }
 function renderNav() {
-  document.getElementById('nav').innerHTML = [['home','Accueil'],['tr','Camions'],['sal','Salariés'],['vi','Vidanges'],['pl','Planning']].map(function (t) {
+  document.getElementById('nav').innerHTML = [['home','Accueil'],['tr','Camions'],['sal','Salariés'],['ff','Factures'],['pl','Planning']].map(function (t) {
     return '<button type="button" class="' + (S.tab === t[0] ? 'on' : '') + '" data-tab="' + t[0] + '">' + svg(t[0]) + t[1] + '</button>';
   }).join('');
 }
@@ -152,6 +153,17 @@ function vVidanges() {
       '<span class="when"><span class="pill ' + (m ? m.k : '') + '">' + esc(m ? m.txt : '—') + '</span></span></button>';
   }).join('') || '<p class="empty">Aucune vidange.</p>') + '</div></section>';
 }
+function vFFour() {
+  var all = {}; try { all = JSON.parse(setting('factures_four') || '{}') || {}; } catch (e) {}
+  if (!S.ffm) S.ffm = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+  var k = S.ffm.getFullYear() + '-' + String(S.ffm.getMonth() + 1).padStart(2, '0');
+  var l = (all[k] || []).slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; }), ht = 0, tva = 0, ttc = 0;
+  l.forEach(function (x) { ht += num(x.ht); tva += num(x.tva); ttc += num(x.ttc); });
+  var h = '<div class="mbar"><button type="button" data-ffm="-1" aria-label="Mois précédent">‹</button><h2>' + MOIS[S.ffm.getMonth()] + ' ' + S.ffm.getFullYear() + '</h2><button type="button" data-ffm="1" aria-label="Mois suivant">›</button></div>';
+  h += '<div class="kpi"><div><small>Total du mois HT</small><b>' + money(ht) + '</b></div><div><small>TTC · ' + l.length + ' facture' + (l.length > 1 ? 's' : '') + '</small><b>' + money(ttc) + '</b></div></div>';
+  return h + card('Factures fournisseurs', l.length, l.map(function (x) { var d = parse(x.d);
+    return '<div class="row ro"><span><span class="who">' + esc(x.f) + '</span><br><span class="what">' + (d ? fmt(d) : '') + (x.o ? ' · ' + esc(x.o) : '') + '</span></span><span class="when"><span class="pill">' + money(x.ht) + ' HT</span>' + (x.n ? '<small>Fact. ' + esc(x.n) + '</small>' : '') + '</span></div>'; }).join('') || '<p class="empty">Aucune facture fournisseur ce mois-ci.</p>');
+}
 function isWork(d) { return d.getDay() !== 0 && d.getDay() !== 6; }
 function shiftDay(d, k) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + k); while (!isWork(x)) x.setDate(x.getDate() + (k < 0 ? -1 : 1)); return x; }
 function planVal(date, who) { var r = (D.Planning || []).filter(function (x) { return x.Date === date && x.Conducteur === who; })[0]; return r ? r.Valeur : ''; }
@@ -186,6 +198,7 @@ function vList(table) {
   var rows = ((D && D[table]) || []).filter(function (r) { return !q || String(r[c.name]).toLowerCase().indexOf(q) >= 0; })
     .sort(function (a, b) { return String(a[c.name]).localeCompare(String(b[c.name]), 'fr', { numeric: true }); });
   var h = '<input class="search" id="q" type="search" placeholder="' + (table === 'Vehicules' ? 'Chercher un camion' : 'Chercher un salarié') + '" value="' + esc(S.q) + '">';
+  if (table === 'Vehicules') h += '<div class="twobtn"><button type="button" class="btn" data-view="vi">Vidanges</button></div>';
   if (table === 'Salaries') h += '<div class="twobtn"><button type="button" class="btn" data-view="conges">Congés et journées</button><button type="button" class="btn" data-view="aco">Acomptes</button></div>';
   return h + '<section class="card"><div class="band"><span>' + (table === 'Vehicules' ? 'Camions' : 'Salariés') + '</span>' + nrB(rows.filter(function (r) { return c.dates.some(function (f) { var s = stat(r[f]); return s && s.k === 'r'; }); }).length) + '</div><div class="list">' + (rows.map(function (r) {
     var worst = null;
@@ -207,7 +220,7 @@ function render() {
   else if (S.tab === 'pl') h = vPlanning();
   else if (S.tab === 'tr') h = vList('Vehicules');
   else if (S.tab === 'sal') h = vList('Salaries');
-  else if (S.tab === 'vi') h = vVidanges();
+  else if (S.tab === 'ff') h = vFFour();
   else h = vHome();
   m.className = D && S.tab === 'home' ? 'home' : '';
   m.innerHTML = h;
@@ -295,6 +308,8 @@ function renderLayer() {
   if (F && F.view === 'conges') {
     var cg = sortCg(D.Conges || []), isC = function (c) { return c.Type === 'Congés'; };
     h = layerShell('Congés et journées', card('Congés', cg.filter(isC).length, congeRows(cg.filter(isC)) || '<p class="empty">Aucun congé.</p>') + card('Journées', cg.filter(function (c) { return !isC(c); }).length, congeRows(cg.filter(function (c) { return !isC(c); })) || '<p class="empty">Aucune journée.</p>'));
+  } else if (F && F.view === 'vi') {
+    h = layerShell('Vidanges', vVidanges());
   } else if (F && F.view === 'aco') {
     var ac = byDateDesc(D.Acomptes || []), tot = 0, nb = 0;
     ac.forEach(function (r) { var d = parse(r.Date); if (d && d.getMonth() === TODAY.getMonth() && d.getFullYear() === TODAY.getFullYear()) { tot += num(r.Montant); nb++; } });
@@ -340,6 +355,7 @@ document.addEventListener('click', function (e) {
   }
   if (b.dataset.more) { S.open[b.dataset.more] = !S.open[b.dataset.more]; render(); return; }
   if (b.dataset.fiche) { var prev = S.fiche; S.fiche = { table: b.dataset.fiche, id: b.dataset.id, field: b.dataset.field || '', prev: prev }; push('fiche'); renderLayer(); return; }
+  if (b.dataset.ffm) { S.ffm = new Date(S.ffm.getFullYear(), S.ffm.getMonth() + (+b.dataset.ffm), 1); render(); return; }
   if (b.dataset.month) { S.month = new Date(S.month.getFullYear(), S.month.getMonth() + (+b.dataset.month), 1); render(); return; }
   if (b.dataset.view) { S.fiche = { view: b.dataset.view, prev: S.fiche }; push('fiche'); renderLayer(); return; }
   if (a === 'close') { closeTop(); return; }
@@ -355,7 +371,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '17';
+var APPV = '18';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
