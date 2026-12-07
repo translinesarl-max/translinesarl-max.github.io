@@ -430,16 +430,17 @@ function vPrefacTab() {
   var P = ptData(), k = P.k, o = P.o, mn = MOIS[S.ptm.getMonth()] + ' ' + S.ptm.getFullYear();
   var h = '<div class="mbar"><button type="button" data-ptm="-1" aria-label="Mois précédent">‹</button><h2>' + mn + '</h2><button type="button" data-ptm="1" aria-label="Mois suivant">›</button></div>';
   var tb = o.tab || [], chev = '<span style="font-size:22px;color:#94A3B8">›</span>';
-  if (tb.length) h += card('Chauffeurs contrôlés', tb.length, tb.map(function (c) {
-    return '<button type="button" class="row" data-view="ptch" data-veh="' + esc(c.ch || '') + '"><span><span class="who">' + esc(c.ch || '—') + '</span><br><span class="what">' + esc(c.res || '') + '</span></span>' + chev + '</button>';
-  }).join(''));
+  var band = function (html, bg) { return html.replace('<div class="band">', '<div class="band" style="background:' + bg + '">'); };
+  if (tb.length) h += band(card('Chauffeurs contrôlés', tb.length, tb.map(function (c) {
+    return '<button type="button" class="row" data-view="ptch" data-veh="' + esc(c.ch || '') + '"><span class="who">' + esc(c.ch || '—') + '</span>' + chev + '</button>';
+  }).join('')), '#15803D');
   var faits = {}; tb.forEach(function (c) { faits[c.ch] = 1; });
   var att = {}; (D.Planning || []).forEach(function (x) { var v = String(x.Valeur || '').trim().toLowerCase(); if (String(x.Date || '').slice(0, 7) === k && (v === 'tab' || v === 'relais nuit') && x.Conducteur && !faits[x.Conducteur]) att[x.Conducteur] = 1; });
   var al = Object.keys(att).sort();
-  h += card('En attente de contrôle', al.length, al.map(function (n) {
+  h += band(card('En attente de contrôle', al.length, al.map(function (n) {
     var recu = ptPhotos(o, n).length;
     return '<button type="button" class="row" data-view="ptch" data-veh="' + esc(n) + '"><span><span class="who">' + esc(n) + '</span><br><span class="what"' + (recu ? ' style="color:#16A34A;font-weight:600"' : '') + '>' + (recu ? 'Feuille reçue' : 'Feuille à envoyer') + '</span></span>' + chev + '</button>';
-  }).join('') || '<p class="empty">Tous les chauffeurs du planning sont contrôlés.</p>');
+  }).join('') || '<p class="empty">Tous les chauffeurs du planning sont contrôlés.</p>'), '#EA580C');
   return h;
 }
 function ptImg(id, name) {
@@ -467,7 +468,8 @@ function vPtCh(name) {
   var t = '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr>' + ['Jour', 'Km TAB', 'Km Samsara', 'Feuille', 'Planning'].map(function (x) { return '<th style="' + td + ';font-size:11px;color:#64748B;font-weight:600">' + x + '</th>'; }).join('') + '</tr>';
   t += rs.map(function (r) { var bad = r.st === 'ecart', st = td + (bad ? ';background:#FEE2E2;color:#B91C1C;font-weight:700' : ''); return '<tr>' + [r.j, r.t, r.s, r.f, r.p].map(function (v) { return '<td style="' + st + '">' + esc(v == null || v === '' ? '—' : String(v)) + '</td>'; }).join('') + '</tr>'; }).join('');
   t += '<tr>' + ['Total', tt.t, tt.s, tt.f, tt.p].map(function (v) { return '<td style="' + td + ';font-weight:700;border-top:2px solid #CBD5E1;border-bottom:none">' + esc(v == null ? '' : String(v)) + '</td>'; }).join('') + '</tr></table>';
-  if (c.res) t += '<div style="margin:10px 2px 4px;padding:8px 10px;border-radius:8px;background:' + (c.st === 'ecart' ? '#FEE2E2;color:#B91C1C' : '#F1F5F9;color:inherit') + ';font-size:14px;font-weight:700">' + esc(c.res) + '</div>';
+  var nb = function (v) { return parseFloat(String(v == null ? '' : v).replace(/[^\d.,-]/g, '').replace(',', '.')); }, df = nb(tt.t) - nb(tt.s);
+  if (c.res) t += '<div style="margin:10px 2px 4px;padding:8px 10px;border-radius:8px;background:' + (isNaN(df) ? '#F1F5F9;color:inherit' : df >= 0 ? '#DCFCE7;color:#15803D' : '#FEE2E2;color:#B91C1C') + ';font-size:14px;font-weight:700">' + esc(c.res) + '</div>';
   h += card('Contrôle', null, rs.length ? t : '<p class="empty">Pas encore contrôlé.</p>');
   h += '<div style="margin-top:8px">' + bSend('📷 Remplacer la feuille', false) + '</div>';
   return h;
@@ -494,7 +496,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '35';
+var APPV = '36';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
