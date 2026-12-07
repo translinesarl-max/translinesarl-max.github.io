@@ -1,5 +1,5 @@
-var C = 'transline-tel-v43';
-var SHELL = ['./', './index.html', './style.css', './manifest.webmanifest', './logo-tab.png', '../icon-192.png', '../icon-512.png'];
+var C = 'transline-tel-v44';
+var SHELL = ['./', './index.html', './style.css', './manifest.webmanifest', './logo-tab.png', './logo-geodis.png', '../icon-192.png', '../icon-512.png'];
 self.addEventListener('install', function (e) {
   self.skipWaiting();
   e.waitUntil(caches.open(C).then(function (c) { return Promise.all(SHELL.map(function (u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (r.ok) return c.put(u, r); }); })); }));
