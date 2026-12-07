@@ -239,7 +239,7 @@ function render() {
   else if (S.tab === 'sal') h = vList('Salaries');
   else if (S.tab === 'ff') h = vFFour();
   else if (S.tab === 'fl') h = vFlotte();
-  else if (S.tab === 'pf') h = '<section class="card"><div class="band"><span>Préfac</span></div><div class="list"><button type="button" class="row" data-view="ptab"><span class="who">TAB</span><span style="font-size:22px;color:#94A3B8">›</span></button></div></section>';
+  else if (S.tab === 'pf') h = '<section class="card"><div class="band"><span>Préfac</span></div><div class="list"><button type="button" class="row" data-view="ptab"><span class="who">TAB</span><span style="font-size:22px;color:#94A3B8">›</span></button><button type="button" class="row" data-view="pgf"><span class="who">Geodis France</span><span style="font-size:22px;color:#94A3B8">›</span></button></div></section>';
   else h = vHome();
   m.className = D && S.tab === 'home' ? 'home' : '';
   m.innerHTML = h;
@@ -331,6 +331,10 @@ function renderLayer() {
     h = layerShell('Préfac TAB', vPrefacTab());
   } else if (F && F.view === 'ptch') {
     h = layerShell('Préfac TAB · ' + F.veh, vPtCh(F.veh));
+  } else if (F && F.view === 'pgf') {
+    h = layerShell('Préfac Geodis France', vPrefacGF());
+  } else if (F && F.view === 'pgfch') {
+    h = layerShell('Geodis France · ' + F.veh, vGfCh(F.veh));
   } else if (F && F.view === 'entv') {
     h = layerShell('Carnet ' + F.veh, vEntretien(F.veh));
   } else if (F && F.view === 'ent') {
@@ -391,7 +395,8 @@ document.addEventListener('click', function (e) {
   if (b.dataset.ffm) { S.ffm = new Date(S.ffm.getFullYear(), S.ffm.getMonth() + (+b.dataset.ffm), 1); render(); return; }
   if (b.dataset.month) { S.month = new Date(S.month.getFullYear(), S.month.getMonth() + (+b.dataset.month), 1); render(); return; }
   if (b.dataset.view) { S.fiche = { view: b.dataset.view, veh: b.dataset.veh || '', prev: S.fiche }; push('fiche'); renderLayer(); return; }
-  if (a === 'ptphoto') { S.ptnom = b.dataset.veh || ''; ptPick(); return; }
+  if (a === 'ptphoto') { S.ptnom = b.dataset.veh || ''; S.ptcl = b.dataset.cl || 'TAB'; ptPick(); return; }
+  if (a === 'gfadd') { var gi = document.getElementById('gfnom'), gn = gi ? gi.value.trim() : ''; if (!gn) { toast('Tapez le prénom du chauffeur'); if (gi) gi.focus(); return; } S.ptnom = gn; S.ptcl = 'GF'; ptPick(); return; }
   if (a === 'ffphoto') { ffPick(); return; }
   if (a === 'close') { closeTop(); return; }
   if (a === 'retry') { startPont(); render(); return; }
@@ -425,7 +430,7 @@ function ffSend(fs, k, okN) {
 
 function ptKey() { if (!S.ptm) S.ptm = new Date(TODAY.getFullYear(), TODAY.getMonth() - 1, 1); return S.ptm.getFullYear() + '-' + String(S.ptm.getMonth() + 1).padStart(2, '0'); }
 function ptData() { var k = ptKey(), all = {}; try { all = JSON.parse(setting('prefac_tab') || '{}') || {}; } catch (e) {} return { k: k, o: all[k] || {} }; }
-function ptPhotos(o, name) { return (o.photos || []).filter(function (p) { return p.ch === name || (' ' + String(p.nom || '') + ' ').indexOf(' ' + name + ' ') >= 0; }); }
+function ptPhotos(o, name) { return (o.photos || []).filter(function (p) { return !/^Feuille GF/.test(p.nom || '') && (p.ch === name || (' ' + String(p.nom || '') + ' ').indexOf(' ' + name + ' ') >= 0); }); }
 function vPrefacTab() {
   var P = ptData(), k = P.k, o = P.o, mn = MOIS[S.ptm.getMonth()] + ' ' + S.ptm.getFullYear();
   var h = '<div class="mbar"><button type="button" data-ptm="-1" aria-label="Mois précédent">‹</button><h2>' + mn + '</h2><button type="button" data-ptm="1" aria-label="Mois suivant">›</button></div>';
@@ -484,6 +489,63 @@ function vPtCh(name) {
   h += '<div style="margin-top:8px">' + bSend('📷 Remplacer la feuille', false) + '</div>';
   return h;
 }
+function gfData() { var k = ptKey(), all = {}; try { all = JSON.parse(setting('prefac_gf') || '{}') || {}; } catch (e) {} var t = {}; try { t = JSON.parse(setting('prefac_tab') || '{}') || {}; } catch (e) {} return { k: k, o: all[k] || {}, ph: ((t[k] || {}).photos || []).filter(function (p) { return /^Feuille GF/.test(p.nom || ''); }) }; }
+function gfPhotos(ph, name) { return ph.filter(function (p) { return (' ' + String(p.nom || '') + ' ').indexOf(' ' + name + ' ') >= 0; }); }
+function vPrefacGF() {
+  var P = gfData(), k = P.k, o = P.o, mn = MOIS[S.ptm.getMonth()] + ' ' + S.ptm.getFullYear();
+  var h = '<div class="mbar"><button type="button" data-ptm="-1" aria-label="Mois précédent">‹</button><h2>' + mn + '</h2><button type="button" data-ptm="1" aria-label="Mois suivant">›</button></div>';
+  var tb = o.tab || [], chev = '<span style="font-size:22px;color:#94A3B8">›</span>';
+  var band = function (html, bg) { return html.replace('<div class="band">', '<div class="band" style="background:' + bg + '">'); };
+  if (tb.length) h += band(card('Chauffeurs contrôlés', tb.length, tb.map(function (c) { return '<button type="button" class="row" data-view="pgfch" data-veh="' + esc(c.ch || '') + '"><span class="who">' + esc(c.ch || '—') + '</span>' + chev + '</button>'; }).join('')), '#15803D');
+  var faits = {}; tb.forEach(function (c) { faits[c.ch] = 1; });
+  var base = (setting('prefac_gf_ch') || 'Abdelaziz\nAbdessamad\nAttou\nLamine\nSamy').split('\n').map(function (x) { return x.trim(); }).filter(Boolean), att = {};
+  base.forEach(function (n) { if (!faits[n]) att[n] = 1; });
+  P.ph.forEach(function (p) { var m = String(p.nom || '').match(/^Feuille GF \d{4}-\d{2} (.+?) \d{4}-\d{2}-\d{2}/); if (m && !faits[m[1]]) att[m[1]] = 1; });
+  var al = Object.keys(att).sort();
+  h += band(card('En attente de contrôle', al.length, al.map(function (n) {
+    var recu = gfPhotos(P.ph, n).length;
+    return '<button type="button" class="row" data-view="pgfch" data-veh="' + esc(n) + '"><span><span class="who">' + esc(n) + '</span><br><span class="what"' + (recu ? ' style="color:#16A34A;font-weight:600"' : '') + '>' + (recu ? 'Feuille reçue' : 'Feuille à envoyer') + '</span></span>' + chev + '</button>';
+  }).join('') || '<p class="empty">Tous les chauffeurs sont contrôlés.</p>'), '#EA580C');
+  h += '<div style="display:flex;gap:8px;margin:12px 0 8px"><input id="gfnom" placeholder="Ajouter un chauffeur" autocomplete="off" style="flex:1;min-width:0;padding:12px;font-size:16px;border:1px solid #CBD5E1;border-radius:10px"><button type="button" class="btn" data-act="gfadd" style="padding:12px 14px;font-size:15px"' + (S.ptup ? ' disabled' : '') + '>' + (S.ptup ? 'Envoi…' : '📷 Ajouter') + '</button></div>';
+  var pf = o.pf;
+  if (pf && (pf.rows || []).length) {
+    var td = 'padding:6px 3px;text-align:center;border-bottom:1px solid #EEF2F7;font-size:13px';
+    var t = '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr>' + ['Chauffeur', 'Destinations', 'Sur préfac', 'Montant'].map(function (x) { return '<th style="' + td + ';font-size:11px;color:#64748B;font-weight:600">' + x + '</th>'; }).join('') + '</tr>';
+    t += pf.rows.map(function (r) { var st = td + (r.st === 'ecart' ? ';background:#FEE2E2;color:#B91C1C;font-weight:700' : ''); return '<tr>' + [r.ch, r.nf, r.np, r.mt].map(function (v) { return '<td style="' + st + '">' + esc(v == null || v === '' ? '—' : String(v)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
+    if (pf.note) t += '<p class="empty" style="text-align:left">' + esc(pf.note) + '</p>';
+    h += band(card('Contrôle de la préfac', null, t), '#1D4ED8');
+  }
+  var qp = 'Contrôle la préfac Geodis France de ' + mn.toLowerCase() + '. Va la chercher toi-même dans mon Gmail (préfac Geodis France reçue par mail). Vérifie, chauffeur par chauffeur, que toutes les destinations des feuilles déjà validées (Transline – Données, onglet Reglages, clé prefac_gf, mois ' + k + ', champ tab) sont bien sur la préfac et que les montants sont corrects. Affiche-moi les écarts, puis enregistre le résultat dans prefac_gf["' + k + '"].pf (rows : ch, nf, np, mt, st ; note) pour qu’il s’affiche dans l’appli. Si un écart est en ma défaveur, prépare un brouillon de réclamation à Geodis (adresse reprise du mail de la préfac), sans jamais joindre la feuille du chauffeur, et sans l’envoyer.';
+  h += '<a class="btn pri" style="display:block;text-align:center;margin:12px 0 8px;padding:14px;font-size:17px;text-decoration:none" href="https://claude.ai/new?q=' + encodeURIComponent(qp) + '" target="_blank" rel="noopener">📄 Contrôler la préfac</a>';
+  return h;
+}
+function vGfCh(name) {
+  var P = gfData(), k = P.k, o = P.o, mn = MOIS[S.ptm.getMonth()] + ' ' + S.ptm.getFullYear();
+  var c = (o.tab || []).filter(function (x) { return x.ch === name; })[0], ph = gfPhotos(P.ph, name);
+  var h = '<div class="mbar"><h2 style="flex:1;text-align:center">' + mn + '</h2></div>';
+  var bSend = function (lab, pri) { return '<button type="button" class="btn' + (pri ? ' pri' : '') + '" data-act="ptphoto" data-cl="GF" data-veh="' + esc(name) + '" style="display:block;width:100%;text-align:center;margin:0 0 8px;padding:' + (pri ? '14px;font-size:17px' : '10px;font-size:14px') + '"' + (S.ptup ? ' disabled' : '') + '>' + (S.ptup ? 'Envoi en cours…' : lab) + '</button>'; };
+  if (!c) {
+    if (ph.length) {
+      h += card('Feuille reçue', ph.length, ph.map(function (p) { return ptImg(p.id, name); }).join(''));
+      var q = 'Préfac Geodis France de ' + mn.toLowerCase() + ', chauffeur ' + name + ' : sa feuille (tableau des destinations) est dans mon Google Drive, dossier « Préfacs TAB » (id 1OpHIX9bMHEVevq3EelM1sJonZUDfESjF), nom de fichier « Feuille GF ' + k + ' ' + name + ' … ». Étape 1 : lis-la et envoie-moi la feuille annotée en rouge (destinations et montants lus) et demande-moi si je valide. Après mon oui : range la feuille corrigée dans le même dossier, fais son tableau de contrôle (rows : j, dest, pf, mt, st ; tot ; res ; st) et enregistre-le dans la feuille Transline – Données, onglet Reglages, clé prefac_gf, mois ' + k + ', champ tab, avec la feuille corrigée (img), comme pour TAB.';
+      h += '<a class="btn pri" style="display:block;text-align:center;margin:0 0 8px;padding:14px;font-size:17px;text-decoration:none" href="https://claude.ai/new?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">🔔 Prévenir Claude</a>';
+      h += bSend('📷 Remplacer la feuille', false);
+    } else {
+      h += '<p class="empty">Aucune feuille reçue pour ' + esc(name) + ' ce mois-ci.</p>' + bSend('📷 Envoyer la feuille de ' + esc(name), true);
+    }
+    return h;
+  }
+  h += card('Feuille corrigée de ' + esc(name), null, c.img ? ptImg(c.img, name) : (ph.map(function (p) { return ptImg(p.id, name); }).join('') || '<p class="empty">Pas de photo.</p>'));
+  var rs = c.rows || [], tt = c.tot || {};
+  var td = 'padding:6px 3px;text-align:center;border-bottom:1px solid #EEF2F7;font-size:14px';
+  var t = '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr>' + ['Jour', 'Destination', 'Sur préfac', 'Montant'].map(function (x) { return '<th style="' + td + ';font-size:11px;color:#64748B;font-weight:600">' + x + '</th>'; }).join('') + '</tr>';
+  t += rs.map(function (r) { var st = td + (r.st === 'ecart' ? ';background:#FEE2E2;color:#B91C1C;font-weight:700' : ''); return '<tr>' + [r.j, r.dest, r.pf, r.mt].map(function (v) { return '<td style="' + st + '">' + esc(v == null || v === '' ? '—' : String(v)) + '</td>'; }).join('') + '</tr>'; }).join('');
+  t += '<tr>' + ['Total', '', '', tt.mt].map(function (v) { return '<td style="' + td + ';font-weight:700;border-top:2px solid #CBD5E1;border-bottom:none">' + esc(v == null ? '' : String(v)) + '</td>'; }).join('') + '</tr></table>';
+  if (c.res) t += '<div style="margin:10px 2px 4px;padding:8px 10px;border-radius:8px;background:' + (c.st === 'ecart' ? '#FEE2E2;color:#B91C1C' : '#DCFCE7;color:#15803D') + ';font-size:14px;font-weight:700">' + esc(c.res) + '</div>';
+  h += card('Contrôle', null, rs.length ? t : '<p class="empty">Pas encore contrôlé.</p>');
+  h += '<div style="margin-top:8px">' + bSend('📷 Remplacer la feuille', false) + '</div>';
+  return h;
+}
 function ptPick() {
   if (!S.ptnom) { toast('Choisissez d’abord le chauffeur'); return; }
   var i = document.getElementById('ptin');
@@ -495,7 +557,7 @@ function ptSend(fs, k, okN, mois, nom) {
   if (k >= fs.length) { S.ptup = false; renderLayer(); toast(okN ? okN + ' feuille' + (okN > 1 ? 's envoyées' : ' envoyée') : 'Aucune feuille envoyée'); refresh(); return; }
   S.ptup = true; renderLayer();
   ffPrep(fs[k], function (b64, mime, name) {
-    ask({ cmd: 'uploadpf', b64: b64, mime: mime, name: String(name).replace(/^Facture/, 'Feuille TAB ' + mois + ' ' + (nom || '').replace(/[^\p{L}\p{N} _-]/gu, '')), mois: mois, ch: nom || '' }, function () { ptSend(fs, k + 1, okN + 1, mois, nom); }, function (msg) { S.ptup = false; renderLayer(); toast('Échec de l’envoi : ' + msg); });
+    ask({ cmd: 'uploadpf', b64: b64, mime: mime, name: String(name).replace(/^Facture/, 'Feuille ' + (S.ptcl || 'TAB') + ' ' + mois + ' ' + (nom || '').replace(/[^\p{L}\p{N} _-]/gu, '')), mois: mois, ch: nom || '' }, function () { ptSend(fs, k + 1, okN + 1, mois, nom); }, function (msg) { S.ptup = false; renderLayer(); toast('Échec de l’envoi : ' + msg); });
   });
 }
 
@@ -506,7 +568,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '40';
+var APPV = '41';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
