@@ -449,7 +449,7 @@ function vPrefacTab() {
     if (pf.note) t += '<p class="empty" style="text-align:left">' + esc(pf.note) + '</p>';
     h += band(card('Contrôle de la préfac', null, t), '#1D4ED8');
   }
-  var qp = 'Contrôle la préfac TAB de ' + mn.toLowerCase() + '. Va la chercher toi-même dans mon Gmail (mail de prefac.creteil@tab-transports.com, « préfac » ' + mn.toLowerCase() + ', PDF joint). Compare, chauffeur par chauffeur et jour par jour, les jours et les km de la préfac avec les feuilles déjà validées dans Transline – Données, onglet Reglages, clé prefac_tab, mois ' + k + ' (champ tab). Affiche-moi les écarts. Puis enregistre le résultat dans prefac_tab["' + k + '"].pf (rows : ch, jf, jp, kf, kp ; note) pour qu’il s’affiche dans l’appli. Si un écart est en ma défaveur, prépare un brouillon de réclamation à prefac.creteil@tab-transports.com (adresse reprise du mail de la préfac), sans jamais joindre la feuille du chauffeur, et sans l’envoyer.';
+  var qp = 'Contrôle la préfac TAB de ' + mn.toLowerCase() + '. Va la chercher toi-même dans mon Gmail (mail de prefac.creteil@tab-transports.com, « préfac » ' + mn.toLowerCase() + ', PDF joint). Compare, chauffeur par chauffeur et jour par jour, les jours et les km de la préfac avec les feuilles déjà validées dans Transline – Données, onglet Reglages, clé prefac_tab, mois ' + k + ' (champ tab). Affiche-moi les écarts. Puis enregistre le résultat dans prefac_tab["' + k + '"].pf (rows : ch, jf, jp, kf, kp ; note) pour qu’il s’affiche dans l’appli. Si un écart est en ma défaveur, prépare un brouillon de réclamation à prefac.creteil@tab-transports.com (adresse reprise du mail de la préfac), sans jamais joindre la feuille du chauffeur, et sans l’envoyer. Pour une journée oubliée, écris pour chaque jour : NOM Prénom du chauffeur a travaillé le JJ/MM : heure de début - heure de fin - km (heures et km lus sur sa feuille), par exemple « Doucouré Samba a travaillé le 13/11 : 05H00-15H08-35 kms ».';
   h += '<a class="btn pri" style="display:block;text-align:center;margin:12px 0 8px;padding:14px;font-size:17px;text-decoration:none" href="https://claude.ai/new?q=' + encodeURIComponent(qp) + '" target="_blank" rel="noopener">📄 Contrôler la préfac</a>';
   return h;
 }
@@ -506,7 +506,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '39';
+var APPV = '40';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
