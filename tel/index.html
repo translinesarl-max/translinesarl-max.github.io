@@ -515,7 +515,7 @@ function vPrefacGF() {
     if (pf.note) t += '<p class="empty" style="text-align:left">' + esc(pf.note) + '</p>';
     h += band(card('Contrôle de la préfac', null, t), '#1D4ED8');
   }
-  var qp = 'Contrôle la préfac Geodis France de ' + mn.toLowerCase() + '. Va la chercher toi-même dans mon Gmail (mail de helene.tcha-sengnou@geodis.com, PDF de la préfac joint). Vérifie, chauffeur par chauffeur, que toutes les destinations des feuilles déjà validées (Transline – Données, onglet Reglages, clé prefac_gf, mois ' + k + ', champ tab) sont bien sur la préfac et que les montants sont corrects. Affiche-moi les écarts, puis enregistre le résultat dans prefac_gf["' + k + '"].pf (rows : ch, nf, np, mt, st ; note) pour qu’il s’affiche dans l’appli. Si un écart est en ma défaveur, prépare un brouillon de réclamation à Geodis (adresse reprise du mail de la préfac), sans jamais joindre la feuille du chauffeur, et sans l’envoyer. Règles par chauffeur : Abdessamad est payé au forfait de 420 € par jour plus l’indexation gasoil ; pour lui, vérifie uniquement les jours (feuille contre préfac). Il travaille normalement tous les jours du lundi au vendredi : s’il manque un jour ouvré qui n’est pas férié, demande-moi si c’est normal. C’est le seul au forfait : tous les autres chauffeurs sont payés à la destination (vérifie leurs destinations et leurs montants).';
+  var qp = 'Contrôle la préfac Geodis France de ' + mn.toLowerCase() + '. Va la chercher toi-même dans mon Gmail (mail de helene.tcha-sengnou@geodis.com, objet « Relevé de Pré-facturation - MOIS ANNÉE - TRANSLINE », pièce jointe ; ne pas confondre avec les « relevés d’opération » de chaque semaine). Vérifie, chauffeur par chauffeur, que toutes les destinations des feuilles déjà validées (Transline – Données, onglet Reglages, clé prefac_gf, mois ' + k + ', champ tab) sont bien sur la préfac et que les montants sont corrects. Affiche-moi les écarts, puis enregistre le résultat dans prefac_gf["' + k + '"].pf (rows : ch, nf, np, mt, st ; note) pour qu’il s’affiche dans l’appli. Si un écart est en ma défaveur, prépare un brouillon de réclamation à Geodis (adresse reprise du mail de la préfac), sans jamais joindre la feuille du chauffeur, et sans l’envoyer. Règles par chauffeur : Abdessamad est payé au forfait de 420 € par jour plus l’indexation gasoil ; pour lui, vérifie uniquement les jours (feuille contre préfac). Il travaille normalement tous les jours du lundi au vendredi : s’il manque un jour ouvré qui n’est pas férié, demande-moi si c’est normal. C’est le seul au forfait : tous les autres chauffeurs sont payés à la destination (vérifie leurs destinations et leurs montants).';
   h += '<a class="btn pri" style="display:block;text-align:center;margin:12px 0 8px;padding:14px;font-size:17px;text-decoration:none" href="https://claude.ai/new?q=' + encodeURIComponent(qp) + '" target="_blank" rel="noopener">📄 Contrôler la préfac</a>';
   return h;
 }
@@ -568,7 +568,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '44';
+var APPV = '45';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
