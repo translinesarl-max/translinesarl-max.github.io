@@ -441,6 +441,16 @@ function vPrefacTab() {
     var recu = ptPhotos(o, n).length;
     return '<button type="button" class="row" data-view="ptch" data-veh="' + esc(n) + '"><span><span class="who">' + esc(n) + '</span><br><span class="what"' + (recu ? ' style="color:#16A34A;font-weight:600"' : '') + '>' + (recu ? 'Feuille reçue' : 'Feuille à envoyer') + '</span></span>' + chev + '</button>';
   }).join('') || '<p class="empty">Tous les chauffeurs du planning sont contrôlés.</p>'), '#EA580C');
+  var pf = o.pf;
+  if (pf && (pf.rows || []).length) {
+    var td = 'padding:6px 3px;text-align:center;border-bottom:1px solid #EEF2F7;font-size:13px';
+    var t = '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr>' + ['Chauffeur', 'Jours feuille', 'Jours préfac', 'Km feuille', 'Km préfac'].map(function (x) { return '<th style="' + td + ';font-size:11px;color:#64748B;font-weight:600">' + x + '</th>'; }).join('') + '</tr>';
+    t += pf.rows.map(function (r) { var bad = (+r.jp || 0) < (+r.jf || 0) || (+r.kp || 0) < (+r.kf || 0), st = td + (bad ? ';background:#FEE2E2;color:#B91C1C;font-weight:700' : ''); return '<tr>' + [r.ch, r.jf, r.jp, r.kf, r.kp].map(function (v) { return '<td style="' + st + '">' + esc(v == null || v === '' ? '—' : String(v)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
+    if (pf.note) t += '<p class="empty" style="text-align:left">' + esc(pf.note) + '</p>';
+    h += band(card('Contrôle de la préfac', null, t), '#1D4ED8');
+  }
+  var qp = 'Contrôle la préfac TAB de ' + mn.toLowerCase() + '. Va la chercher toi-même dans mon Gmail (mail de prefac.creteil@tab-transports.com, « préfac » ' + mn.toLowerCase() + ', PDF joint). Compare, chauffeur par chauffeur et jour par jour, les jours et les km de la préfac avec les feuilles déjà validées dans Transline – Données, onglet Reglages, clé prefac_tab, mois ' + k + ' (champ tab). Affiche-moi les écarts. Puis enregistre le résultat dans prefac_tab["' + k + '"].pf (rows : ch, jf, jp, kf, kp ; note) pour qu’il s’affiche dans l’appli. Si un écart est en ma défaveur, prépare un brouillon de réclamation à prefaccreteil@tab-transports.com avec la feuille du chauffeur en pièce jointe, sans l’envoyer.';
+  h += '<a class="btn pri" style="display:block;text-align:center;margin:12px 0 8px;padding:14px;font-size:17px;text-decoration:none" href="https://claude.ai/new?q=' + encodeURIComponent(qp) + '" target="_blank" rel="noopener">📄 Contrôler la préfac</a>';
   return h;
 }
 function ptImg(id, name) {
@@ -496,7 +506,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '36';
+var APPV = '37';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
