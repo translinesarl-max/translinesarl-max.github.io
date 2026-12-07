@@ -440,13 +440,13 @@ function vPrefacTab() {
   var fr = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F'); };
   var stat = function (c) { var rs = c.rows || [], nj = rs.length, km = rs.reduce(function (a, r) { var v = parseInt(String(r.t == null ? '' : r.t).replace(/\s/g, ''), 10); return a + (isNaN(v) ? 0 : v); }, 0); return { nj: nj, sup: Math.max(0, km - nj * 260) }; };
   if (tb.length) { var TJ = 0, TS = 0; tb.forEach(function (c) { var x = stat(c); TJ += x.nj; TS += x.sup; });
-    h += '<p style="text-align:center;margin:4px 0 8px;font-weight:700;font-size:15px;color:#A5211D">' + TJ + ' jour' + (TJ > 1 ? 's' : '') + ' validé' + (TJ > 1 ? 's' : '') + ' · +' + fr(TS) + ' km supplémentaires</p>'; }
+    h += '<p style="text-align:center;margin:4px 0 8px;font-weight:700;font-size:15px;color:#A5211D">' + TJ + ' jour' + (TJ > 1 ? 's' : '') + ' validé' + (TJ > 1 ? 's' : '') + ' + ' + fr(TS) + ' km supplémentaires</p>'; }
   var sel = S.gfsel || (S.gfsel = {}), nsel = Object.keys(sel).length;
   var gfRow = function (n, inner) { var on = !!sel[n]; return '<button type="button" class="row" data-view="pgfch" data-veh="' + esc(n) + '" data-gfsel="' + esc(n) + '"' + (on ? ' style="background:#DBEAFE"' : '') + '>' + inner + (on ? '<span style="width:26px;height:26px;border-radius:50%;background:#1D4ED8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">✓</span>' : chev) + '</button>'; };
   if (nsel) h += '<div style="display:flex;align-items:center;gap:8px;margin:8px 0;padding:10px 12px;background:#1D4ED8;color:#fff;border-radius:10px;font-weight:600"><span style="flex:1">' + nsel + ' chauffeur' + (nsel > 1 ? 's' : '') + ' sélectionné' + (nsel > 1 ? 's' : '') + '</span><button type="button" data-act="gfselno" style="background:#fff;color:#1D4ED8;border:0;border-radius:8px;padding:6px 10px;font-weight:700">Annuler</button></div>';
   if (tb.length) h += band(card('Chauffeurs contrôlés', tb.length, tb.map(function (c) {
     var x = stat(c), nj = x.nj, sup = x.sup;
-    var info = '<span style="margin-left:auto;font-weight:600;color:#334155;white-space:nowrap">' + nj + ' jour' + (nj > 1 ? 's' : '') + ' · +' + fr(sup) + ' km</span>';
+    var info = '<span style="margin-left:auto;font-weight:600;color:#334155;white-space:nowrap">' + nj + ' jour' + (nj > 1 ? 's' : '') + ' + ' + fr(sup) + ' km</span>';
     return '<button type="button" class="row" data-view="ptch" data-veh="' + esc(c.ch || '') + '"><span class="who">' + esc(c.ch || '—') + '</span>' + info + chev + '</button>';
   }).join('')), '#15803D');
   var faits = {}; tb.forEach(function (c) { faits[c.ch] = 1; });
