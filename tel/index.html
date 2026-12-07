@@ -216,7 +216,6 @@ function vList(table) {
     .sort(function (a, b) { return String(a[c.name]).localeCompare(String(b[c.name]), 'fr', { numeric: true }); });
   var h = '<input class="search" id="q" type="search" placeholder="' + (table === 'Vehicules' ? 'Chercher un camion' : 'Chercher un salarié') + '" value="' + esc(S.q) + '">';
   if (table === 'Vehicules') h += '<div class="twobtn"><button type="button" class="btn" data-view="vi">Vidanges</button></div>';
-  if (table === 'Salaries') h += '<div class="twobtn"><button type="button" class="btn" data-view="conges">Congés et journées</button><button type="button" class="btn" data-view="aco">Acomptes</button></div>';
   return h + '<section class="card"><div class="band"><span>' + (table === 'Vehicules' ? 'Camions' : 'Salariés') + '</span>' + nrB(rows.filter(function (r) { return c.dates.some(function (f) { var s = stat(r[f]); return s && s.k === 'r'; }); }).length) + '</div><div class="list">' + (rows.map(function (r) {
     var worst = null;
     c.dates.forEach(function (f) { var s = stat(r[f]); if (s && (!worst || s.days < worst.days)) { worst = s; worst.f = f; } });
@@ -332,9 +331,10 @@ function renderLayer() {
   } else if (F && F.view === 'vi') {
     h = layerShell('Vidanges', vVidanges());
   } else if (F && F.view === 'aco') {
-    var ac = byDateDesc(D.Acomptes || []), tot = 0, nb = 0;
-    ac.forEach(function (r) { var d = parse(r.Date); if (d && d.getMonth() === TODAY.getMonth() && d.getFullYear() === TODAY.getFullYear()) { tot += num(r.Montant); nb++; } });
-    h = layerShell('Acomptes', '<div class="kpi"><div><small>Versés en ' + MOIS[TODAY.getMonth()] + '</small><b>' + money(tot) + '</b></div><div><small>Nombre ce mois</small><b>' + nb + '</b></div></div>' + card('Acomptes', ac.length, acoRows(ac, true) || '<p class="empty">Aucun acompte.</p>'));
+    if (!S.acm) S.acm = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+    var ac = byDateDesc(D.Acomptes || []).filter(function (r) { var d = parse(r.Date); return d && d.getMonth() === S.acm.getMonth() && d.getFullYear() === S.acm.getFullYear(); }), tot = 0;
+    ac.forEach(function (r) { tot += num(r.Montant); });
+    h = layerShell('Acomptes', '<div class="mbar"><button type="button" data-acm="-1" aria-label="Mois précédent">‹</button><h2>' + MOIS[S.acm.getMonth()] + ' ' + S.acm.getFullYear() + '</h2><button type="button" data-acm="1" aria-label="Mois suivant">›</button></div><div class="kpi"><div><small>Total du mois</small><b>' + money(tot) + '</b></div><div><small>Nombre</small><b>' + ac.length + '</b></div></div>' + card('Acomptes', ac.length, acoRows(ac, true) || '<p class="empty">Aucun acompte ce mois-ci.</p>'));
   } else if (F) {
     var r = rowOf(F.table, F.id), c = TBL[F.table];
     if (!r) S.fiche = null;
@@ -379,6 +379,7 @@ document.addEventListener('click', function (e) {
   }
   if (b.dataset.more) { S.open[b.dataset.more] = !S.open[b.dataset.more]; render(); return; }
   if (b.dataset.fiche) { var prev = S.fiche; S.fiche = { table: b.dataset.fiche, id: b.dataset.id, field: b.dataset.field || '', prev: prev }; push('fiche'); renderLayer(); return; }
+  if (b.dataset.acm) { S.acm = new Date(S.acm.getFullYear(), S.acm.getMonth() + (+b.dataset.acm), 1); renderLayer(); return; }
   if (b.dataset.ffm) { S.ffm = new Date(S.ffm.getFullYear(), S.ffm.getMonth() + (+b.dataset.ffm), 1); render(); return; }
   if (b.dataset.month) { S.month = new Date(S.month.getFullYear(), S.month.getMonth() + (+b.dataset.month), 1); render(); return; }
   if (b.dataset.view) { S.fiche = { view: b.dataset.view, prev: S.fiche }; push('fiche'); renderLayer(); return; }
@@ -420,7 +421,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '23';
+var APPV = '24';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
