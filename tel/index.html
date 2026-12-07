@@ -162,6 +162,7 @@ function vFFour() {
   var h = '<div class="mbar"><button type="button" data-ffm="-1" aria-label="Mois précédent">‹</button><h2>' + MOIS[S.ffm.getMonth()] + ' ' + S.ffm.getFullYear() + '</h2><button type="button" data-ffm="1" aria-label="Mois suivant">›</button></div>';
   var att = []; try { att = JSON.parse(setting('ff_attente') || '[]') || []; } catch (e) {}
   h += '<button type="button" class="btn pri" data-act="ffphoto" style="display:block;width:100%;text-align:center;margin:0 0 8px;padding:14px;font-size:17px"' + (S.ffup ? ' disabled' : '') + '>' + (S.ffup ? 'Envoi en cours…' : '📷 Saisie de facture') + '</button>';
+  h += '<a class="btn" style="display:block;text-align:center;margin:0 0 8px;padding:12px;font-size:16px;text-decoration:none" href="https://claude.ai/new?q=V%C3%A9rifie%20les%20factures%20fournisseurs%20en%20attente%20dans%20Transline.%20Les%20photos%20sont%20dans%20mon%20Google%20Drive%2C%20dossier%20%C2%AB%20Factures%20fournisseurs%20%C2%BB%20(id%201HDrzDzBEFkPLZLJwdAmIEOLQ3nXLDoov)%2C%20et%20la%20liste%20en%20attente%20est%20dans%20la%20cl%C3%A9%20ff_attente%20de%20l%27onglet%20Reglages%20de%20la%20feuille%20%C2%AB%20Transline%20%E2%80%93%20Donn%C3%A9es%20%C2%BB%20(id%201NHOkoAhiGXxMk2URib5B3kAtw35jEh6H7iyaZnTFe8I).%20Pour%20chaque%20photo%2C%20lis%20et%20r%C3%A9p%C3%A8te-moi%20fournisseur%2C%20date%2C%20n%C2%B0%20de%20facture%2C%20objet%2C%20HT%2C%20TVA%20et%20TTC%2C%20puis%20attends%20mon%20OK.%20Apr%C3%A8s%20mon%20OK%2C%20ajoute-la%20dans%20la%20cl%C3%A9%20factures_four%20du%20m%C3%AAme%20onglet%20(JSON%20par%20mois%20%22AAAA-MM%22%20selon%20la%20date%20de%20la%20facture%2C%20chaque%20facture%20%3D%20%7Bd%3A%22AAAA-MM-JJ%22%2C%20f%2C%20n%2C%20o%2C%20ht%2C%20tva%2C%20ttc%2C%20id%3A%20id%20de%20la%20photo%7D)%20et%20retire-la%20de%20ff_attente." target="_blank" rel="noopener">🔔 Prévenir Claude de vérifier</a>';
   if (att.length) h += '<p class="hint" style="margin:0 0 12px;text-align:center;font-weight:700;color:#B45309">' + att.length + ' photo' + (att.length > 1 ? 's' : '') + ' en attente de saisie</p>';
   h += '<div class="kpi"><div><small>Total du mois HT</small><b>' + money(ht) + '</b></div><div><small>TTC · ' + l.length + ' facture' + (l.length > 1 ? 's' : '') + '</small><b>' + money(ttc) + '</b></div></div>';
   return h + card('Factures fournisseurs', l.length, l.map(function (x) { var d = parse(x.d);
@@ -399,7 +400,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '20';
+var APPV = '21';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
