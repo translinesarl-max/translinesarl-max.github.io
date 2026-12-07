@@ -104,13 +104,15 @@ var ICON = {
   pl: '<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/>',
   tr: '<path d="M7 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M17 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M5 17h-2v-11a1 1 0 0 1 1 -1h9v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5"/>',
   sal: '<path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/>',
+  fl: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
+  pf: '<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M9 13h6"/><path d="M9 17h4"/>',
   ff: '<path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2"/><path d="M14 8h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5m2 0v1.5m0 -9v1.5"/>',
   vi: '<path d="M7.502 19.423c2.602 2.105 6.395 2.105 8.996 0c2.602 -2.105 3.262 -5.708 1.566 -8.546l-4.89 -7.26c-.42 -.625 -1.287 -.803 -1.936 -.397a1.376 1.376 0 0 0 -.41 .397l-4.893 7.26c-1.695 2.838 -1.035 6.441 1.567 8.546z"/>'
 };
 function svg(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>'; }
 function renderNav() {
-  document.getElementById('nav').innerHTML = [['home','Accueil'],['tr','Camions'],['sal','Salariés'],['ff','Factures'],['pl','Planning']].map(function (t) {
-    return '<button type="button" class="' + (S.tab === t[0] ? 'on' : '') + '" data-tab="' + t[0] + '">' + svg(t[0]) + t[1] + '</button>';
+  document.getElementById('nav').innerHTML = [['home','Accueil'],['fl','Flotte'],['pf','Préfac'],['ff','Factures'],['pl','Planning']].map(function (t) {
+    return '<button type="button" class="' + (S.tab === t[0] || (t[0] === 'fl' && (S.tab === 'tr' || S.tab === 'sal')) ? 'on' : '') + '" data-tab="' + t[0] + '">' + svg(t[0]) + t[1] + '</button>';
   }).join('');
 }
 function renderSync() {
@@ -167,6 +169,17 @@ function vFFour() {
   h += '<div class="kpi"><div><small>Total du mois HT</small><b>' + money(ht) + '</b></div><div><small>TTC · ' + l.length + ' facture' + (l.length > 1 ? 's' : '') + '</small><b>' + money(ttc) + '</b></div></div>';
   return h + card('Factures fournisseurs', l.length, l.map(function (x) { var d = parse(x.d);
     return '<div class="row ro"><span><span class="who">' + esc(x.f) + '</span><br><span class="what">' + (d ? fmt(d) : '') + (x.o ? ' · ' + esc(x.o) : '') + '</span></span><span class="when"><span class="pill">' + money(x.ht) + ' HT</span>' + (x.n ? '<small>Fact. ' + esc(x.n) + '</small>' : '') + '</span></div>'; }).join('') || '<p class="empty">Aucune facture fournisseur ce mois-ci.</p>');
+}
+function vFlotte() {
+  var it = [['flt', 'tr', 'Camions', 'tr'], ['flt', 'sal', 'Salariés', 'sal'], ['view', 'vi', 'Vidanges', 'vi'], ['view', 'ent', 'Carnet d’entretien', 'tr'], ['view', 'conges', 'Congés et journées', 'pl'], ['view', 'aco', 'Acomptes', 'ff']];
+  return '<section class="card"><div class="band"><span>Flotte</span></div><div class="list">' + it.map(function (x) { return '<button type="button" class="row" data-' + x[0] + '="' + x[1] + '" style="min-height:58px"><span style="display:flex;align-items:center;gap:14px"><span style="width:26px;height:26px;display:inline-block">' + svg(x[3]) + '</span><span class="who" style="font-size:17px">' + x[2] + '</span></span><span class="when" style="font-size:22px;color:#94A3B8">›</span></button>'; }).join('') + '</div></section>';
+}
+function vEntAll() {
+  var l = byDateDesc(D.Entretien || []);
+  return card('Carnet d’entretien', l.length, l.map(function (e) {
+    var d = parse(e.Date), sub = [e.Type, kmTxt(e['Kilométrage']), e.Garage].filter(Boolean).join(' · ');
+    return '<div class="row ro top"><span><span class="who">' + esc(e['Véhicule'] || '—') + ' · ' + (d ? fmt(d) : '—') + '</span><br><span class="what">' + esc(sub) + '</span>' + (e.Description ? '<span class="desc">' + esc(e.Description) + '</span>' : '') + '</span><span class="when">' + (num(e['Montant HT']) ? '<span class="pill">' + money(e['Montant HT']) + ' HT</span>' : '') + '</span></div>';
+  }).join('') || '<p class="empty">Aucune intervention enregistrée.</p>');
 }
 function isWork(d) { return d.getDay() !== 0 && d.getDay() !== 6; }
 function shiftDay(d, k) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + k); while (!isWork(x)) x.setDate(x.getDate() + (k < 0 ? -1 : 1)); return x; }
@@ -225,6 +238,8 @@ function render() {
   else if (S.tab === 'tr') h = vList('Vehicules');
   else if (S.tab === 'sal') h = vList('Salaries');
   else if (S.tab === 'ff') h = vFFour();
+  else if (S.tab === 'fl') h = vFlotte();
+  else if (S.tab === 'pf') h = '<section class="card"><div class="band"><span>Préfac</span></div><div class="list"><p class="empty">Bientôt : le contrôle des préfacturations.</p></div></section>';
   else h = vHome();
   m.className = D && S.tab === 'home' ? 'home' : '';
   m.innerHTML = h;
@@ -312,6 +327,8 @@ function renderLayer() {
   if (F && F.view === 'conges') {
     var cg = sortCg(D.Conges || []), isC = function (c) { return c.Type === 'Congés'; };
     h = layerShell('Congés et journées', card('Congés', cg.filter(isC).length, congeRows(cg.filter(isC)) || '<p class="empty">Aucun congé.</p>') + card('Journées', cg.filter(function (c) { return !isC(c); }).length, congeRows(cg.filter(function (c) { return !isC(c); })) || '<p class="empty">Aucune journée.</p>'));
+  } else if (F && F.view === 'ent') {
+    h = layerShell('Carnet d’entretien', vEntAll());
   } else if (F && F.view === 'vi') {
     h = layerShell('Vidanges', vVidanges());
   } else if (F && F.view === 'aco') {
@@ -342,6 +359,7 @@ function renderLayer() {
 function push(kind) { history.pushState({ k: kind }, ''); }
 window.addEventListener('popstate', function () {
   if (S.fiche) S.fiche = S.fiche.prev || null;
+  else if (S.fromFl && (S.tab === 'tr' || S.tab === 'sal')) { S.tab = 'fl'; S.fromFl = false; S.q = ''; window.scrollTo(0, 0); }
   else if (S.tab !== 'home') { S.tab = 'home'; S.q = ''; window.scrollTo(0, 0); }
   render();
 });
@@ -352,7 +370,9 @@ document.addEventListener('click', function (e) {
   var b = e.target.closest('button,[data-act]'); if (!b) return;
   if (b.dataset.stop) return;
   var a = b.dataset.act;
+  if (b.dataset.flt) { push('tab'); S.tab = b.dataset.flt; S.fromFl = true; S.q = ''; window.scrollTo(0, 0); render(); return; }
   if (b.dataset.tab) {
+    S.fromFl = false;
     var t = b.dataset.tab; if (t === S.tab) { window.scrollTo(0, 0); return; }
     if (S.tab === 'home') push('tab'); else if (t === 'home') { history.back(); return; }
     S.tab = t; S.q = ''; if (t === 'pl') S.month = null; window.scrollTo(0, 0); render(); return;
@@ -400,7 +420,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '22';
+var APPV = '23';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
