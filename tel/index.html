@@ -441,7 +441,7 @@ function vPrefacTab() {
   var isRel = function (r) { return /relais/i.test(String(r.n || '')); };
   var stat = function (c) { var all = c.rows || [], rs = all.filter(function (r) { return !isRel(r); }), nj = rs.length, nr = all.length - nj, km = rs.reduce(function (a, r) { var v = parseInt(String(r.t == null ? '' : r.t).replace(/\s/g, ''), 10); return a + (isNaN(v) ? 0 : v); }, 0); return { nj: nj, nr: nr, sup: Math.max(0, km - nj * 260) }; };
   var jtxt = function (nj, nr) { return nj + ' jour' + (nj > 1 ? 's' : '') + (nr ? ' + ' + nr + ' relais' : ''); };
-  if (tb.length) { var TJ = 0, TR = 0, TS = 0; tb.forEach(function (c) { var x = stat(c); TJ += x.nj; TR += x.nr; TS += x.sup; });
+  { var TJ = 0, TR = 0, TS = 0; tb.forEach(function (c) { var x = stat(c); TJ += x.nj; TR += x.nr; TS += x.sup; });
     var pen = (o.pen == null || o.pen === '') ? '—' : esc(String(o.pen));
     var cell = function (lab, val) { return '<div style="flex:1;text-align:center;min-width:0"><div style="font-size:12px;color:#64748B;font-weight:600">' + lab + '</div><div style="font-size:15px;font-weight:800;color:#A5211D;white-space:nowrap">' + val + '</div></div>'; };
     var sep = '<span style="width:1px;align-self:stretch;background:#E2E8F0"></span>', line = function (c) { return '<div style="display:flex;align-items:center;padding:6px 6px">' + c + '</div>'; };
