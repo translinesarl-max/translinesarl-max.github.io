@@ -329,6 +329,8 @@ function renderLayer() {
     h = layerShell('Congés et journées', card('Congés', cg.filter(isC).length, congeRows(cg.filter(isC)) || '<p class="empty">Aucun congé.</p>') + card('Journées', cg.filter(function (c) { return !isC(c); }).length, congeRows(cg.filter(function (c) { return !isC(c); })) || '<p class="empty">Aucune journée.</p>'));
   } else if (F && F.view === 'ptab') {
     h = layerShell('Préfac TAB', vPrefacTab());
+  } else if (F && F.view === 'ptch') {
+    h = layerShell('Préfac TAB · ' + F.veh, vPtCh(F.veh));
   } else if (F && F.view === 'entv') {
     h = layerShell('Carnet ' + F.veh, vEntretien(F.veh));
   } else if (F && F.view === 'ent') {
@@ -426,18 +428,15 @@ function vPrefacTab() {
   var k = ptKey(), all = {}; try { all = JSON.parse(setting('prefac_tab') || '{}') || {}; } catch (e) {}
   var o = all[k] || {}, ph = o.photos || [], res = o.res || [], mn = MOIS[S.ptm.getMonth()] + ' ' + S.ptm.getFullYear();
   var h = '<div class="mbar"><button type="button" data-ptm="-1" aria-label="Mois précédent">‹</button><h2>' + mn + '</h2><button type="button" data-ptm="1" aria-label="Mois suivant">›</button></div>';
+  var cds = (setting('conducteurs') || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+  h += '<label style="display:block;font-size:14px;color:#64748B;margin:0 0 4px">Nom du chauffeur</label><input id="ptnom" list="ptnoms" value="' + esc(S.ptnom || '') + '" placeholder="Samba" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;padding:12px;font-size:17px;border:1px solid #CBD5E1;border-radius:10px;margin:0 0 8px"><datalist id="ptnoms">' + cds.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>';
   h += '<button type="button" class="btn pri" data-act="ptphoto" style="display:block;width:100%;text-align:center;margin:0 0 8px;padding:14px;font-size:17px"' + (S.ptup ? ' disabled' : '') + '>' + (S.ptup ? 'Envoi en cours…' : '📷 Saisie des feuilles chauffeurs') + '</button>';
   var q = 'Préfac TAB de ' + mn.toLowerCase() + ' : les photos des feuilles des chauffeurs sont dans mon Google Drive, dossier « Préfacs TAB » (id 1OpHIX9bMHEVevq3EelM1sJonZUDfESjF) ; la liste est dans la feuille Transline – Données, onglet Reglages, clé prefac_tab, mois ' + k + '. Fais uniquement la première étape : pour chaque feuille, envoie-moi la feuille avec les annotations en rouge, comme dans la skill km-chauffeur-tab. Ne fais rien d’autre pour l’instant.';
   h += '<a class="btn" style="display:block;text-align:center;margin:0 0 8px;padding:12px;font-size:16px;text-decoration:none" href="https://claude.ai/new?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">🔔 Prévenir Claude</a>';
-  (o.tab || []).forEach(function (c) {
-    var rs = c.rows || [], tt = c.tot || {};
-    var td = 'padding:6px 3px;text-align:center;border-bottom:1px solid #EEF2F7;font-size:14px';
-    var t = '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr>' + ['Jour', 'Km TAB', 'Km Samsara', 'Feuille', 'Planning'].map(function (x) { return '<th style="' + td + ';font-size:11px;color:#64748B;font-weight:600">' + x + '</th>'; }).join('') + '</tr>';
-    t += rs.map(function (r) { var bad = r.st === 'ecart', st = td + (bad ? ';background:#FEE2E2;color:#B91C1C;font-weight:700' : ''); return '<tr>' + [r.j, r.t, r.s, r.f, r.p].map(function (v) { return '<td style="' + st + '">' + esc(v == null || v === '' ? '—' : String(v)) + '</td>'; }).join('') + '</tr>'; }).join('');
-    t += '<tr>' + ['Total', tt.t, tt.s, tt.f, tt.p].map(function (v) { return '<td style="' + td + ';font-weight:700;border-top:2px solid #CBD5E1;border-bottom:none">' + esc(v == null ? '' : String(v)) + '</td>'; }).join('') + '</tr></table>';
-    if (c.res) t += '<div style="margin:10px 2px 4px;padding:8px 10px;border-radius:8px;background:' + (c.st === 'ecart' ? '#FEE2E2;color:#B91C1C' : '#F1F5F9;color:inherit') + ';font-size:14px;font-weight:700">' + esc(c.res) + '</div>';
-    h += card(esc(c.ch || '—'), null, t);
-  });
+  var tb = o.tab || [];
+  if (tb.length) h += card('Chauffeurs contrôlés', tb.length, tb.map(function (c) {
+    return '<button type="button" class="row" data-view="ptch" data-veh="' + esc(c.ch || '') + '"><span><span class="who">' + esc(c.ch || '—') + '</span><br><span class="what">' + esc(c.res || '') + '</span></span><span style="font-size:22px;color:#94A3B8">›</span></button>';
+  }).join(''));
   var col = { ok: '#16A34A', ecart: '#DC2626', attente: '#D97706' }, lab = { ok: 'OK', ecart: 'Écart', attente: 'À voir' };
   if (res.length || !(o.tab || []).length) h += card('Contrôle', res.length, (o.note ? '<p class="empty" style="text-align:left">' + esc(o.note) + '</p>' : '') + (res.map(function (x) {
     return '<div class="row ro top"><span><span class="who">' + esc(x.ch || '—') + '</span><br><span class="what">' + esc(x.d || '') + '</span>' + (x.n ? '<span class="desc">' + esc(x.n) + '</span>' : '') + '</span><span class="when">' + (x.st ? '<span class="pill" style="background:' + (col[x.st] || '#64748B') + ';color:#fff">' + (lab[x.st] || esc(x.st)) + '</span>' : '') + '</span></div>';
@@ -448,17 +447,36 @@ function vPrefacTab() {
   }).join('') || '<p class="empty">Aucune feuille pour ce mois.</p>');
   return h;
 }
+function vPtCh(name) {
+  var k = ptKey(), all = {}; try { all = JSON.parse(setting('prefac_tab') || '{}') || {}; } catch (e) {}
+  var o = all[k] || {}, c = (o.tab || []).filter(function (x) { return x.ch === name; })[0] || {}, ph = (o.photos || []).filter(function (p) { return p.ch === name; });
+  var h = '<div class="mbar"><h2 style="flex:1;text-align:center">' + MOIS[S.ptm.getMonth()] + ' ' + S.ptm.getFullYear() + '</h2></div>';
+  h += card('Feuille de ' + esc(name), ph.length || null, ph.map(function (p) {
+    var u = 'https://drive.google.com/file/d/' + encodeURIComponent(p.id) + '/view';
+    return '<a href="' + u + '" target="_blank" rel="noopener" style="display:block;padding:8px 0"><img src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(p.id) + '&sz=w1200" alt="Feuille de ' + esc(name) + '" style="width:100%;border-radius:8px;display:block" onerror="this.outerHTML=\'<span class=&quot;btn&quot; style=&quot;display:block;text-align:center;padding:12px&quot;>Ouvrir la photo de la feuille</span>\'"></a>';
+  }).join('') || '<p class="empty">Pas de photo pour ce chauffeur.</p>');
+  var rs = c.rows || [], tt = c.tot || {};
+  var td = 'padding:6px 3px;text-align:center;border-bottom:1px solid #EEF2F7;font-size:14px';
+  var t = '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr>' + ['Jour', 'Km TAB', 'Km Samsara', 'Feuille', 'Planning'].map(function (x) { return '<th style="' + td + ';font-size:11px;color:#64748B;font-weight:600">' + x + '</th>'; }).join('') + '</tr>';
+  t += rs.map(function (r) { var bad = r.st === 'ecart', st = td + (bad ? ';background:#FEE2E2;color:#B91C1C;font-weight:700' : ''); return '<tr>' + [r.j, r.t, r.s, r.f, r.p].map(function (v) { return '<td style="' + st + '">' + esc(v == null || v === '' ? '—' : String(v)) + '</td>'; }).join('') + '</tr>'; }).join('');
+  t += '<tr>' + ['Total', tt.t, tt.s, tt.f, tt.p].map(function (v) { return '<td style="' + td + ';font-weight:700;border-top:2px solid #CBD5E1;border-bottom:none">' + esc(v == null ? '' : String(v)) + '</td>'; }).join('') + '</tr></table>';
+  if (c.res) t += '<div style="margin:10px 2px 4px;padding:8px 10px;border-radius:8px;background:' + (c.st === 'ecart' ? '#FEE2E2;color:#B91C1C' : '#F1F5F9;color:inherit') + ';font-size:14px;font-weight:700">' + esc(c.res) + '</div>';
+  h += card('Contrôle', null, rs.length ? t : '<p class="empty">Pas encore contrôlé.</p>');
+  return h;
+}
 function ptPick() {
+  var n = document.getElementById('ptnom'); S.ptnom = n ? n.value.trim() : '';
+  if (!S.ptnom) { toast('Indiquez d’abord le nom du chauffeur'); if (n) n.focus(); return; }
   var i = document.getElementById('ptin');
   if (!i) { i = document.createElement('input'); i.type = 'file'; i.id = 'ptin'; i.accept = 'image/*'; i.multiple = true; i.style.display = 'none'; document.body.appendChild(i);
-    i.addEventListener('change', function () { var fs = [].slice.call(i.files || []); i.value = ''; if (fs.length) ptSend(fs, 0, 0, ptKey()); }); }
+    i.addEventListener('change', function () { var fs = [].slice.call(i.files || []); i.value = ''; if (fs.length) ptSend(fs, 0, 0, ptKey(), S.ptnom); }); }
   i.click();
 }
-function ptSend(fs, k, okN, mois) {
-  if (k >= fs.length) { S.ptup = false; renderLayer(); toast(okN ? okN + ' feuille' + (okN > 1 ? 's envoyées' : ' envoyée') : 'Aucune feuille envoyée'); refresh(); return; }
+function ptSend(fs, k, okN, mois, nom) {
+  if (k >= fs.length) { S.ptup = false; if (okN) S.ptnom = ''; renderLayer(); toast(okN ? okN + ' feuille' + (okN > 1 ? 's envoyées' : ' envoyée') : 'Aucune feuille envoyée'); refresh(); return; }
   S.ptup = true; renderLayer();
   ffPrep(fs[k], function (b64, mime, name) {
-    ask({ cmd: 'uploadpf', b64: b64, mime: mime, name: String(name).replace(/^Facture/, 'Feuille TAB ' + mois), mois: mois }, function () { ptSend(fs, k + 1, okN + 1, mois); }, function (msg) { S.ptup = false; renderLayer(); toast('Échec de l’envoi : ' + msg); });
+    ask({ cmd: 'uploadpf', b64: b64, mime: mime, name: String(name).replace(/^Facture/, 'Feuille TAB ' + mois + ' ' + (nom || '').replace(/[^\p{L}\p{N} _-]/gu, '')), mois: mois, ch: nom || '' }, function () { ptSend(fs, k + 1, okN + 1, mois, nom); }, function (msg) { S.ptup = false; renderLayer(); toast('Échec de l’envoi : ' + msg); });
   });
 }
 
@@ -469,7 +487,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '29';
+var APPV = '30';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
