@@ -390,12 +390,13 @@ document.addEventListener('click', function (e) {
   }
   if (b.dataset.more) { S.open[b.dataset.more] = !S.open[b.dataset.more]; render(); return; }
   if (b.dataset.fiche) { var prev = S.fiche; S.fiche = { table: b.dataset.fiche, id: b.dataset.id, field: b.dataset.field || '', prev: prev }; push('fiche'); renderLayer(); return; }
-  if (b.dataset.ptm) { S.ptm = new Date(S.ptm.getFullYear(), S.ptm.getMonth() + (+b.dataset.ptm), 1); renderLayer(); return; }
+  if (b.dataset.ptm) { S.gfsel = {}; S.ptm = new Date(S.ptm.getFullYear(), S.ptm.getMonth() + (+b.dataset.ptm), 1); renderLayer(); return; }
   if (b.dataset.acm) { S.acm = new Date(S.acm.getFullYear(), S.acm.getMonth() + (+b.dataset.acm), 1); renderLayer(); return; }
   if (b.dataset.ffm) { S.ffm = new Date(S.ffm.getFullYear(), S.ffm.getMonth() + (+b.dataset.ffm), 1); render(); return; }
   if (b.dataset.month) { S.month = new Date(S.month.getFullYear(), S.month.getMonth() + (+b.dataset.month), 1); render(); return; }
   if (b.dataset.view) { S.fiche = { view: b.dataset.view, veh: b.dataset.veh || '', prev: S.fiche }; push('fiche'); renderLayer(); return; }
   if (a === 'ptphoto') { S.ptnom = b.dataset.veh || ''; S.ptcl = b.dataset.cl || 'TAB'; ptPick(); return; }
+  if (a === 'gfselno') { S.gfsel = {}; renderLayer(); return; }
   if (a === 'gfadd') { var gi = document.getElementById('gfnom'), gn = gi ? gi.value.trim() : ''; if (!gn) { toast('Tapez le prénom du chauffeur'); if (gi) gi.focus(); return; } S.ptnom = gn; S.ptcl = 'GF'; ptPick(); return; }
   if (a === 'ffphoto') { ffPick(); return; }
   if (a === 'close') { closeTop(); return; }
@@ -436,6 +437,10 @@ function vPrefacTab() {
   var h = '<div class="mbar"><button type="button" data-ptm="-1" aria-label="Mois précédent">‹</button><h2>' + mn + '</h2><button type="button" data-ptm="1" aria-label="Mois suivant">›</button></div>';
   var tb = o.tab || [], chev = '<span style="font-size:22px;color:#94A3B8">›</span>';
   var band = function (html, bg) { return html.replace('<div class="band">', '<div class="band" style="background:' + bg + '">'); };
+  var sel = S.gfsel || (S.gfsel = {}), nsel = Object.keys(sel).length;
+  var gfRow = function (n, inner) { var on = !!sel[n]; return '<button type="button" class="row" data-view="pgfch" data-veh="' + esc(n) + '" data-gfsel="' + esc(n) + '"' + (on ? ' style="background:#DBEAFE"' : '') + '>' + inner + (on ? '<span style="width:26px;height:26px;border-radius:50%;background:#1D4ED8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">✓</span>' : chev) + '</button>'; };
+  if (nsel) h += '<div style="display:flex;align-items:center;gap:8px;margin:8px 0;padding:10px 12px;background:#1D4ED8;color:#fff;border-radius:10px;font-weight:600"><span style="flex:1">' + nsel + ' chauffeur' + (nsel > 1 ? 's' : '') + ' sélectionné' + (nsel > 1 ? 's' : '') + '</span><button type="button" data-act="gfselno" style="background:#fff;color:#1D4ED8;border:0;border-radius:8px;padding:6px 10px;font-weight:700">Annuler</button></div>';
+  else h += '<p class="empty" style="margin:6px 0">Appui long sur un chauffeur pour en sélectionner plusieurs.</p>';
   if (tb.length) h += band(card('Chauffeurs contrôlés', tb.length, tb.map(function (c) {
     return '<button type="button" class="row" data-view="ptch" data-veh="' + esc(c.ch || '') + '"><span class="who">' + esc(c.ch || '—') + '</span>' + chev + '</button>';
   }).join('')), '#15803D');
@@ -496,7 +501,11 @@ function vPrefacGF() {
   var h = '<div class="mbar"><button type="button" data-ptm="-1" aria-label="Mois précédent">‹</button><h2>' + mn + '</h2><button type="button" data-ptm="1" aria-label="Mois suivant">›</button></div>';
   var tb = o.tab || [], chev = '<span style="font-size:22px;color:#94A3B8">›</span>';
   var band = function (html, bg) { return html.replace('<div class="band">', '<div class="band" style="background:' + bg + '">'); };
-  if (tb.length) h += band(card('Chauffeurs contrôlés', tb.length, tb.map(function (c) { return '<button type="button" class="row" data-view="pgfch" data-veh="' + esc(c.ch || '') + '"><span class="who">' + esc(c.ch || '—') + '</span>' + chev + '</button>'; }).join('')), '#15803D');
+  var sel = S.gfsel || (S.gfsel = {}), nsel = Object.keys(sel).length;
+  var gfRow = function (n, inner) { var on = !!sel[n]; return '<button type="button" class="row" data-view="pgfch" data-veh="' + esc(n) + '" data-gfsel="' + esc(n) + '"' + (on ? ' style="background:#DBEAFE"' : '') + '>' + inner + (on ? '<span style="width:26px;height:26px;border-radius:50%;background:#1D4ED8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">✓</span>' : chev) + '</button>'; };
+  if (nsel) h += '<div style="display:flex;align-items:center;gap:8px;margin:8px 0;padding:10px 12px;background:#1D4ED8;color:#fff;border-radius:10px;font-weight:600"><span style="flex:1">' + nsel + ' chauffeur' + (nsel > 1 ? 's' : '') + ' sélectionné' + (nsel > 1 ? 's' : '') + '</span><button type="button" data-act="gfselno" style="background:#fff;color:#1D4ED8;border:0;border-radius:8px;padding:6px 10px;font-weight:700">Annuler</button></div>';
+  else h += '<p class="empty" style="margin:6px 0">Appui long sur un chauffeur pour en sélectionner plusieurs.</p>';
+  if (tb.length) h += band(card('Chauffeurs contrôlés', tb.length, tb.map(function (c) { return gfRow(c.ch || '', '<span class="who">' + esc(c.ch || '—') + '</span>'); }).join('')), '#15803D');
   var faits = {}; tb.forEach(function (c) { faits[c.ch] = 1; });
   var base = (setting('prefac_gf_ch') || 'Abdelaziz\nAbdessamad\nAttou\nLamine\nSamy').split('\n').map(function (x) { return x.trim(); }).filter(Boolean), att = {};
   base.forEach(function (n) { if (!faits[n]) att[n] = 1; });
@@ -504,7 +513,7 @@ function vPrefacGF() {
   var al = Object.keys(att).sort();
   h += band(card('En attente de contrôle', al.length, al.map(function (n) {
     var recu = gfPhotos(P.ph, n).length;
-    return '<button type="button" class="row" data-view="pgfch" data-veh="' + esc(n) + '"><span><span class="who">' + esc(n) + '</span><br><span class="what"' + (recu ? ' style="color:#16A34A;font-weight:600"' : '') + '>' + (recu ? 'Feuille reçue' : 'Feuille à envoyer') + '</span></span>' + chev + '</button>';
+    return gfRow(n, '<span><span class="who">' + esc(n) + '</span><br><span class="what"' + (recu ? ' style="color:#16A34A;font-weight:600"' : '') + '>' + (recu ? 'Feuille reçue' : 'Feuille à envoyer') + '</span></span>');
   }).join('') || '<p class="empty">Tous les chauffeurs sont contrôlés.</p>'), '#EA580C');
   h += '<div style="display:flex;gap:8px;margin:12px 0 8px"><input id="gfnom" placeholder="Ajouter un chauffeur" autocomplete="off" style="flex:1;min-width:0;padding:12px;font-size:16px;border:1px solid #CBD5E1;border-radius:10px"><button type="button" class="btn" data-act="gfadd" style="padding:12px 14px;font-size:15px"' + (S.ptup ? ' disabled' : '') + '>' + (S.ptup ? 'Envoi…' : '📷 Ajouter') + '</button></div>';
   var pf = o.pf;
@@ -516,7 +525,11 @@ function vPrefacGF() {
     h += band(card('Contrôle de la préfac', null, t), '#1D4ED8');
   }
   var qp = 'Contrôle la préfac Geodis France de ' + mn.toLowerCase() + '. Va la chercher toi-même dans mon Gmail (mail de helene.tcha-sengnou@geodis.com, objet « Relevé de Pré-facturation - MOIS ANNÉE - TRANSLINE », pièce jointe ; ne pas confondre avec les « relevés d’opération » de chaque semaine). Vérifie, chauffeur par chauffeur, que toutes les destinations des feuilles déjà validées (Transline – Données, onglet Reglages, clé prefac_gf, mois ' + k + ', champ tab) sont bien sur la préfac et que les montants sont corrects. Affiche-moi les écarts, puis enregistre le résultat dans prefac_gf["' + k + '"].pf (rows : ch, nf, np, mt, st ; note) pour qu’il s’affiche dans l’appli. Si un écart est en ma défaveur, prépare un brouillon de réclamation à Geodis (adresse reprise du mail de la préfac), sans jamais joindre la feuille du chauffeur, et sans l’envoyer. Règles par chauffeur : Abdessamad est payé au forfait de 420 € par jour plus l’indexation gasoil ; pour lui, vérifie uniquement les jours (feuille contre préfac) ; sur sa feuille annotée, n’écris que le nombre de jours, sans villes ni montants. Il travaille normalement tous les jours du lundi au vendredi : s’il manque un jour ouvré qui n’est pas férié, demande-moi si c’est normal. C’est le seul au forfait : tous les autres chauffeurs sont payés à la destination (vérifie leurs destinations et leurs montants).';
-  h += '<a class="btn pri" style="display:block;text-align:center;margin:12px 0 8px;padding:14px;font-size:17px;text-decoration:none" href="https://claude.ai/new?q=' + encodeURIComponent(qp) + '" target="_blank" rel="noopener">📄 Contrôler la préfac</a>';
+  if (nsel) {
+    var ln = Object.keys(sel).sort(), lt = ln.length > 1 ? ln.slice(0, -1).join(', ') + ' et ' + ln[ln.length - 1] : ln[0];
+    qp = 'Contrôle groupé de la préfac Geodis France de ' + mn.toLowerCase() + ' pour ces chauffeurs ensemble : ' + lt + '. Leurs feuilles (tableau des destinations) sont dans mon Google Drive, dossier « Préfacs TAB » (id 1OpHIX9bMHEVevq3EelM1sJonZUDfESjF), noms de fichiers « Feuille GF ' + k + ' Prénom … » (si une feuille est déposée en double, n’en garde qu’une). La préfac est dans mon Gmail (mail de helene.tcha-sengnou@geodis.com, objet « Relevé de Pré-facturation - MOIS ANNÉE - TRANSLINE », pièces jointes ; ne pas confondre avec les « relevés d’opération » de chaque semaine) ; sur la préfac, chaque chauffeur a son code (TRANS 01, 02, 03, TRLINE 89…) : retrouve qui est qui par ses destinations. Étape 1 : lis chaque feuille et envoie-moi chaque feuille annotée en rouge : à droite de chaque jour, uniquement l’addition des prix HT (ex. 199 + 192 + 199), sans résultat et sans chiffre sur les villes ; une note pour les tours supplémentaires (villes entourées = 3e ou 4e destination de la journée, payée au prix normal) ; total du mois en bas. Prix pris dans la clé tarifs_gf de l’onglet Reglages (selon chargement ou livraison, règle Normandie à 265 € incluse ; si une ville manque, demande-moi son prix). Une ville seule en bas de la feuille (ex. Chelles) est un prix spécial à 100 € ; une réparation ou un petit supplément en bas = 35 €. Pour Réau, le sens (chargement 199 / livraison 162) est celui de la préfac. Étape 2 : compare toutes ces feuilles ENSEMBLE à la préfac : une destination absente chez un chauffeur mais présente chez un autre du groupe (ou l’inverse) n’est pas une erreur — dis-moi qui l’a faite. Montre-moi les vrais écarts restants, chauffeur par chauffeur, et ce qui est en ma faveur ou en ma défaveur. Puis demande-moi si je valide, sans rien corriger avant ma réponse. Après mon oui : range chaque feuille corrigée dans le même dossier, fais le tableau de contrôle de chacun (rows : j, dest, pf, mt, st ; tot ; res ; st) et enregistre-le dans la feuille Transline – Données, onglet Reglages, clé prefac_gf, mois ' + k + ', champ tab, avec sa feuille corrigée (img), comme pour TAB. Si un écart est en ma défaveur, prépare un brouillon de réclamation à Geodis (adresse reprise du mail de la préfac), sans jamais joindre les feuilles des chauffeurs, et sans l’envoyer. Règles par chauffeur : Abdessamad est payé au forfait de 420 € par jour plus l’indexation gasoil ; pour lui, vérifie uniquement les jours (feuille contre préfac) ; sur sa feuille annotée, n’écris que le nombre de jours, sans villes ni montants. Il travaille normalement tous les jours du lundi au vendredi : s’il manque un jour ouvré qui n’est pas férié, demande-moi si c’est normal. C’est le seul au forfait : tous les autres chauffeurs sont payés à la destination (vérifie leurs destinations et leurs montants).';
+  }
+  h += '<a class="btn pri" style="display:block;text-align:center;margin:12px 0 8px;padding:14px;font-size:17px;text-decoration:none" href="https://claude.ai/new?q=' + encodeURIComponent(qp) + '" target="_blank" rel="noopener">📄 Contrôler la préfac' + (nsel ? ' (' + nsel + ' chauffeur' + (nsel > 1 ? 's' : '') + ')' : '') + '</a>';
   return h;
 }
 function vGfCh(name) {
@@ -527,7 +540,7 @@ function vGfCh(name) {
   if (!c) {
     if (ph.length) {
       h += card('Feuille reçue', ph.length, ph.map(function (p) { return ptImg(p.id, name); }).join(''));
-      var q = 'Préfac Geodis France de ' + mn.toLowerCase() + ', chauffeur ' + name + ' : sa feuille (tableau des destinations) est dans mon Google Drive, dossier « Préfacs TAB » (id 1OpHIX9bMHEVevq3EelM1sJonZUDfESjF), nom de fichier « Feuille GF ' + k + ' ' + name + ' … ». Étape 1 : lis-la et envoie-moi la feuille annotée en rouge, avec le prix HT écrit juste à côté de chaque ville, et pour chaque jour l’addition détaillée près des villes (ex. 199 + 162 = 361), jamais un total seul ; prix pris dans la clé tarifs_gf du même onglet Reglages (selon chargement ou livraison, règle Normandie à 265 € incluse ; si une ville manque, demande-moi son prix). Puis demande-moi si je valide. Après mon oui : range la feuille corrigée dans le même dossier, fais son tableau de contrôle (rows : j, dest, pf, mt, st ; tot ; res ; st) et enregistre-le dans la feuille Transline – Données, onglet Reglages, clé prefac_gf, mois ' + k + ', champ tab, avec la feuille corrigée (img), comme pour TAB. Règles par chauffeur : Abdessamad est payé au forfait de 420 € par jour plus l’indexation gasoil ; pour lui, vérifie uniquement les jours (feuille contre préfac) ; sur sa feuille annotée, n’écris que le nombre de jours, sans villes ni montants. Il travaille normalement tous les jours du lundi au vendredi : s’il manque un jour ouvré qui n’est pas férié, demande-moi si c’est normal. C’est le seul au forfait : tous les autres chauffeurs sont payés à la destination (vérifie leurs destinations et leurs montants).';
+      var q = 'Préfac Geodis France de ' + mn.toLowerCase() + ', chauffeur ' + name + ' : sa feuille (tableau des destinations) est dans mon Google Drive, dossier « Préfacs TAB » (id 1OpHIX9bMHEVevq3EelM1sJonZUDfESjF), nom de fichier « Feuille GF ' + k + ' ' + name + ' … ». Étape 1 : lis-la et envoie-moi la feuille annotée en rouge, avec, à droite de chaque jour, uniquement l’addition des prix HT (ex. 199 + 162), sans résultat et sans chiffre sur les villes ; une note pour les tours supplémentaires (villes entourées = 3e ou 4e destination de la journée) ; total du mois en bas ; prix pris dans la clé tarifs_gf du même onglet Reglages (selon chargement ou livraison, règle Normandie à 265 € incluse ; si une ville manque, demande-moi son prix). Puis demande-moi si je valide. Après mon oui : range la feuille corrigée dans le même dossier, fais son tableau de contrôle (rows : j, dest, pf, mt, st ; tot ; res ; st) et enregistre-le dans la feuille Transline – Données, onglet Reglages, clé prefac_gf, mois ' + k + ', champ tab, avec la feuille corrigée (img), comme pour TAB. Règles par chauffeur : Abdessamad est payé au forfait de 420 € par jour plus l’indexation gasoil ; pour lui, vérifie uniquement les jours (feuille contre préfac) ; sur sa feuille annotée, n’écris que le nombre de jours, sans villes ni montants. Il travaille normalement tous les jours du lundi au vendredi : s’il manque un jour ouvré qui n’est pas férié, demande-moi si c’est normal. C’est le seul au forfait : tous les autres chauffeurs sont payés à la destination (vérifie leurs destinations et leurs montants).';
       h += '<a class="btn pri" style="display:block;text-align:center;margin:0 0 8px;padding:14px;font-size:17px;text-decoration:none" href="https://claude.ai/new?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">🔔 Prévenir Claude</a>';
       h += bSend('📷 Remplacer la feuille', false);
     } else {
@@ -578,6 +591,31 @@ function checkVersion() {
 }
 checkVersion();
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') checkVersion(); });
+
+/* ---------- Préfac Geodis France : appui long sur un chauffeur → sélection multiple ---------- */
+var gsT = null, gsFired = false, gsX = 0, gsY = 0;
+function gsToggle(n) { var s = S.gfsel || (S.gfsel = {}); if (s[n]) delete s[n]; else s[n] = 1; renderLayer(); }
+function gsStart(e) {
+  var a = e.target.closest && e.target.closest('[data-gfsel]'); if (!a) return;
+  var p = e.touches ? e.touches[0] : e; gsX = p.clientX; gsY = p.clientY; gsFired = false;
+  clearTimeout(gsT);
+  gsT = setTimeout(function () { gsT = null; gsFired = true; if (navigator.vibrate) try { navigator.vibrate(30); } catch (x) {} gsToggle(a.getAttribute('data-gfsel')); }, 550);
+}
+function gsMove(e) { if (!gsT) return; var p = e.touches ? e.touches[0] : e; if (Math.abs(p.clientX - gsX) > 10 || Math.abs(p.clientY - gsY) > 10) { clearTimeout(gsT); gsT = null; } }
+function gsEnd() { clearTimeout(gsT); gsT = null; }
+document.addEventListener('touchstart', gsStart, { passive: true });
+document.addEventListener('touchmove', gsMove, { passive: true });
+document.addEventListener('touchend', gsEnd);
+document.addEventListener('touchcancel', gsEnd);
+document.addEventListener('mousedown', function (e) { if (e.button === 0) gsStart(e); });
+document.addEventListener('mousemove', gsMove);
+document.addEventListener('mouseup', gsEnd);
+document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('[data-gfsel]')) e.preventDefault(); });
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('[data-gfsel]'); if (!a) return;
+  if (gsFired) { e.preventDefault(); e.stopPropagation(); gsFired = false; return; }
+  if (S.gfsel && Object.keys(S.gfsel).length) { e.preventDefault(); e.stopPropagation(); gsToggle(a.getAttribute('data-gfsel')); }
+}, true);
 
 /* ---------- Préfacs : appui long sur une feuille → Supprimer ---------- */
 var pfT = null, pfFired = false, pfX = 0, pfY = 0;
