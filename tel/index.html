@@ -175,11 +175,13 @@ function vFlotte() {
   return '<section class="card"><div class="band"><span>Flotte</span></div><div class="list">' + it.map(function (x) { return '<button type="button" class="row" data-' + x[0] + '="' + x[1] + '" style="min-height:58px"><span style="display:flex;align-items:center;gap:14px"><span style="width:26px;height:26px;display:inline-block">' + svg(x[3]) + '</span><span class="who" style="font-size:17px">' + x[2] + '</span></span><span class="when" style="font-size:22px;color:#94A3B8">›</span></button>'; }).join('') + '</div></section>';
 }
 function vEntAll() {
-  var l = byDateDesc(D.Entretien || []);
-  return card('Carnet d’entretien', l.length, l.map(function (e) {
-    var d = parse(e.Date), sub = [e.Type, kmTxt(e['Kilométrage']), e.Garage].filter(Boolean).join(' · ');
-    return '<div class="row ro top"><span><span class="who">' + esc(e['Véhicule'] || '—') + ' · ' + (d ? fmt(d) : '—') + '</span><br><span class="what">' + esc(sub) + '</span>' + (e.Description ? '<span class="desc">' + esc(e.Description) + '</span>' : '') + '</span><span class="when">' + (num(e['Montant HT']) ? '<span class="pill">' + money(e['Montant HT']) + ' HT</span>' : '') + '</span></div>';
-  }).join('') || '<p class="empty">Aucune intervention enregistrée.</p>');
+  var all = D.Entretien || [], vs = (D.Vehicules || []).map(function (r) { return r['Véhicule']; }).filter(Boolean);
+  all.forEach(function (x) { if (x['Véhicule'] && vs.indexOf(x['Véhicule']) < 0) vs.push(x['Véhicule']); });
+  vs.sort(function (a, b) { return String(a).localeCompare(String(b), 'fr', { numeric: true }); });
+  return card('Carnet d’entretien', vs.length, vs.map(function (v) {
+    var l = byDateDesc(all.filter(function (x) { return x['Véhicule'] === v; })), d = l.length ? parse(l[0].Date) : null;
+    return '<button type="button" class="row" data-view="entv" data-veh="' + esc(v) + '"><span><span class="who">' + esc(v) + '</span><br><span class="what">' + (l.length ? l.length + ' intervention' + (l.length > 1 ? 's' : '') + (d ? ' · dernière le ' + fmt(d) : '') : 'Aucune intervention') + '</span></span><span style="font-size:22px;color:#94A3B8">›</span></button>';
+  }).join('') || '<p class="empty">Aucun véhicule.</p>');
 }
 function isWork(d) { return d.getDay() !== 0 && d.getDay() !== 6; }
 function shiftDay(d, k) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + k); while (!isWork(x)) x.setDate(x.getDate() + (k < 0 ? -1 : 1)); return x; }
@@ -325,6 +327,8 @@ function renderLayer() {
   if (F && F.view === 'conges') {
     var cg = sortCg(D.Conges || []), isC = function (c) { return c.Type === 'Congés'; };
     h = layerShell('Congés et journées', card('Congés', cg.filter(isC).length, congeRows(cg.filter(isC)) || '<p class="empty">Aucun congé.</p>') + card('Journées', cg.filter(function (c) { return !isC(c); }).length, congeRows(cg.filter(function (c) { return !isC(c); })) || '<p class="empty">Aucune journée.</p>'));
+  } else if (F && F.view === 'entv') {
+    h = layerShell('Carnet ' + F.veh, vEntretien(F.veh));
   } else if (F && F.view === 'ent') {
     h = layerShell('Carnet d’entretien', vEntAll());
   } else if (F && F.view === 'vi') {
@@ -381,7 +385,7 @@ document.addEventListener('click', function (e) {
   if (b.dataset.acm) { S.acm = new Date(S.acm.getFullYear(), S.acm.getMonth() + (+b.dataset.acm), 1); renderLayer(); return; }
   if (b.dataset.ffm) { S.ffm = new Date(S.ffm.getFullYear(), S.ffm.getMonth() + (+b.dataset.ffm), 1); render(); return; }
   if (b.dataset.month) { S.month = new Date(S.month.getFullYear(), S.month.getMonth() + (+b.dataset.month), 1); render(); return; }
-  if (b.dataset.view) { S.fiche = { view: b.dataset.view, prev: S.fiche }; push('fiche'); renderLayer(); return; }
+  if (b.dataset.view) { S.fiche = { view: b.dataset.view, veh: b.dataset.veh || '', prev: S.fiche }; push('fiche'); renderLayer(); return; }
   if (a === 'ffphoto') { ffPick(); return; }
   if (a === 'close') { closeTop(); return; }
   if (a === 'retry') { startPont(); render(); return; }
@@ -420,7 +424,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '25';
+var APPV = '26';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
