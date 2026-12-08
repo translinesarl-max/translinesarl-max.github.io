@@ -337,14 +337,15 @@ function vConsoTel() {
   });
   var fL = function (n) { return n.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' L'; };
   var line = function (lab, val, strong) { return '<div class="row ro"><span class="who"' + (strong ? '' : ' style="font-weight:600;color:#475569"') + '>' + lab + '</span><span class="when"><span class="pill"' + (strong ? ' style="font-weight:800"' : '') + '>' + val + '</span></span></div>'; };
-  var block = function (titre, c) {
-    if (!c[2]) return card(titre, null, '<p class="empty">Aucun plein ce mois-ci.</p>');
-    return card(titre, c[2], line('Litres', fL(c[0]), 1) + line('Prix moyen HT', (c[0] ? (c[1] / 1.2 / c[0]).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' € / L' : '—')) + line('Total HT', money(c[1] / 1.2), 1) + line('Total TTC', money(c[1])));
+  var block = function (titre, c, col) {
+    var cd = function (inner) { return card(titre, null, inner).replace('<div class="band">', '<div class="band" style="background:' + col + '">'); };
+    if (!c[2]) return cd('<p class="empty">Aucun plein ce mois-ci.</p>');
+    return cd(line('Litres', fL(c[0]), 1) + line('Prix moyen HT', (c[0] ? (c[1] / 1.2 / c[0]).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' € / L' : '—')) + line('Total HT', money(c[1] / 1.2), 1) + line('Total TTC', money(c[1])));
   };
   var tot = cat.g[1] + cat.a[1] + sup;
   return '<div class="mbar"><button type="button" data-csm="-1" aria-label="Mois précédent">‹</button><h2>' + MOIS[S.csm.getMonth()] + ' ' + S.csm.getFullYear() + '</h2><button type="button" data-csm="1" aria-label="Mois suivant">›</button></div>' +
     '<div class="kpi"><div><small>Total HT</small><b>' + money(tot / 1.2) + '</b></div><div><small>Total TTC</small><b>' + money(tot) + '</b></div></div>' +
-    block('Gasoil (total, pleins perso compris)', cat.g) + block('Pleins perso', cat.p) + block('AdBlue', cat.a);
+    block('Gasoil (perso compris)', cat.g, '#2563EB') + block('Pleins perso', cat.p, '#EA580C') + block('AdBlue', cat.a, '#16A34A');
 }
 function layerShell(title, body, noHint) {
   return '<div class="layer"><header><div class="logo"><button type="button" class="back" data-act="close" aria-label="Retour">‹</button>' + esc(title) + '</div>' + document.getElementById('sync').outerHTML.replace('id="sync"', '') + '</header><div class="body">' + body + (noHint ? '' : '<p class="hint" style="margin-top:12px">Consultation seulement · les modifications se font sur l’ordinateur</p>') + '</div></div>';
