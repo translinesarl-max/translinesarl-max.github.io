@@ -340,7 +340,7 @@ function vConsoTel() {
   var block = function (titre, c, col) {
     var cd = function (inner) { return card(titre, null, inner).replace('<div class="band">', '<div class="band" style="background:' + col + '">'); };
     if (!c[2]) return cd('<p class="empty">Aucun plein ce mois-ci.</p>');
-    return cd(line('Litres', fL(c[0]), 1) + line('Prix moyen HT', (c[0] ? (c[1] / 1.2 / c[0]).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' € / L' : '—')) + line('Total HT', money(c[1] / 1.2), 1) + line('Total TTC', money(c[1])));
+    return cd(line('Litres', fL(c[0]), 1) + line('Total HT', money(c[1] / 1.2), 1) + line('Total TTC', money(c[1])));
   };
   return '<div class="mbar"><button type="button" data-csm="-1" aria-label="Mois précédent">‹</button><h2>' + MOIS[S.csm.getMonth()] + ' ' + S.csm.getFullYear() + '</h2><button type="button" data-csm="1" aria-label="Mois suivant">›</button></div>' +
     block('Gasoil (perso compris)', cat.g, '#2563EB') + block('Pleins perso', cat.p, '#EA580C') + block('AdBlue', cat.a, '#16A34A');
