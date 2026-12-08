@@ -277,6 +277,7 @@ function renderTick() {
   });
   it.sort(function (a, b) { return a.s - b.s || a.d - b.d; });
   var html = it.length ? 'Congés : ' + it.map(function (x) { return x.h; }).join('<span class="sp"></span>') : (D ? 'Aucun congé prévu' : 'Suivi de flotte');
+  if (D && D.brouillons != null) html = '<svg width="16" height="12" viewBox="0 0 48 36" style="vertical-align:-1px;margin-right:5px" aria-hidden="true"><path fill="#4285F4" d="M3 36h8V16.6L0 8.4V33c0 1.7 1.3 3 3 3z"/><path fill="#34A853" d="M37 36h8c1.7 0 3-1.3 3-3V8.4l-11 8.2z"/><path fill="#FBBC04" d="M37 2.6v14l11-8.2V4c0-3.7-4.2-5.8-7.2-3.6z"/><path fill="#EA4335" d="M11 16.6v-14l13 9.8 13-9.8v14L24 26.4z"/><path fill="#C5221F" d="M0 4v4.4l11 8.2v-14L7.2.4C4.2-1.8 0 .3 0 4z"/></svg><b style="color:' + (D.brouillons > 0 ? '#FCA5A5' : '#fff') + '">' + D.brouillons + '</b><span class="sp"></span>' + html; // brouillons Gmail en attente
   sp.className = ''; sp.style.animationDuration = ''; sp.innerHTML = html;
   if (sp.scrollWidth > b.clientWidth + 2) {
     sp.innerHTML = html + '<span class="gap"></span>' + html + '<span class="gap"></span>';
