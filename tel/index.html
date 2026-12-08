@@ -104,6 +104,7 @@ var ICON = {
   pl: '<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/>',
   tr: '<path d="M7 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M17 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M5 17h-2v-11a1 1 0 0 1 1 -1h9v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5"/>',
   sal: '<path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/>',
+  cs: '<path d="M14 11h1a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0v-7l-3 -3"/><path d="M4 20v-14a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v14"/><path d="M3 20l12 0"/><path d="M18 7v1a1 1 0 0 0 1 1h1"/><path d="M4 11l10 0"/>',
   fl: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
   pf: '<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M9 13h6"/><path d="M9 17h4"/>',
   ff: '<path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2"/><path d="M14 8h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5m2 0v1.5m0 -9v1.5"/>',
@@ -171,7 +172,7 @@ function vFFour() {
     return '<div class="row ro"><span><span class="who">' + esc(x.f) + '</span><br><span class="what">' + (d ? fmt(d) : '') + (x.o ? ' · ' + esc(x.o) : '') + '</span></span><span class="when"><span class="pill">' + money(x.ht) + ' HT</span>' + (x.n ? '<small>Fact. ' + esc(x.n) + '</small>' : '') + '</span></div>'; }).join('') || '<p class="empty">Aucune facture fournisseur ce mois-ci.</p>');
 }
 function vFlotte() {
-  var it = [['flt', 'tr', 'Camions', 'tr'], ['flt', 'sal', 'Salariés', 'sal'], ['view', 'vi', 'Vidanges', 'vi'], ['view', 'ent', 'Carnet d’entretien', 'tr'], ['view', 'conges', 'Congés et journées', 'pl'], ['view', 'aco', 'Acomptes', 'ff']];
+  var it = [['flt', 'tr', 'Camions', 'tr'], ['flt', 'sal', 'Salariés', 'sal'], ['view', 'vi', 'Vidanges', 'vi'], ['view', 'conso', 'Suivi conso', 'cs'], ['view', 'ent', 'Carnet d’entretien', 'tr'], ['view', 'conges', 'Congés et journées', 'pl'], ['view', 'aco', 'Acomptes', 'ff']];
   return '<section class="card"><div class="band"><span>Flotte</span></div><div class="list">' + it.map(function (x) { return '<button type="button" class="row" data-' + x[0] + '="' + x[1] + '" style="min-height:58px"><span style="display:flex;align-items:center;gap:14px"><span style="width:26px;height:26px;display:inline-block">' + svg(x[3]) + '</span><span class="who" style="font-size:17px">' + x[2] + '</span></span><span class="when" style="font-size:22px;color:#94A3B8">›</span></button>'; }).join('') + '</div></section>';
 }
 function vEntAll() {
@@ -321,6 +322,28 @@ function vEntretien(veh) {
       '<span class="when">' + (num(e['Montant HT']) ? '<span class="pill">' + money(e['Montant HT']) + ' HT</span>' : '') + (e['N° de facture'] ? '<small>Fact. ' + esc(e['N° de facture']) + '</small>' : '') + '</span></div>';
   }).join('') || '<p class="empty">Aucune intervention enregistrée.</p>');
 }
+/* Suivi conso : totaux du mois, toute la flotte (pas par chauffeur), prix HT = TTC / 1,2 */
+function vConsoTel() {
+  if (!S.csm) S.csm = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+  var excl = []; try { excl = JSON.parse(setting('perso_exclus') || '[]'); if (!Array.isArray(excl)) excl = []; } catch (e) { excl = []; }
+  var cat = { g: [0, 0, 0], a: [0, 0, 0], p: [0, 0, 0] };
+  ((D && D.Carburant) || []).forEach(function (r) {
+    var d = parse(r.Date); if (!d || d.getMonth() !== S.csm.getMonth() || d.getFullYear() !== S.csm.getFullYear()) return;
+    var L = num(r.Litres), M = num(r['Montant TTC']), pr = r.Produit === 'AdBlue' || r.Produit === 'Essence' ? r.Produit : 'Gasoil';
+    var k = pr === 'AdBlue' ? 'a' : pr === 'Essence' ? 'p' : (L > 0 && L < 100 && excl.indexOf(r.id) < 0) ? 'p' : 'g';
+    cat[k][0] += L; cat[k][1] += M; cat[k][2]++;
+  });
+  var fL = function (n) { return n.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' L'; };
+  var line = function (lab, val, strong) { return '<div class="row ro"><span class="who"' + (strong ? '' : ' style="font-weight:600;color:#475569"') + '>' + lab + '</span><span class="when"><span class="pill"' + (strong ? ' style="font-weight:800"' : '') + '>' + val + '</span></span></div>'; };
+  var block = function (titre, c) {
+    if (!c[2]) return card(titre, null, '<p class="empty">Aucun plein ce mois-ci.</p>');
+    return card(titre, c[2], line('Litres', fL(c[0]), 1) + line('Prix moyen HT', (c[0] ? (c[1] / 1.2 / c[0]).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' € / L' : '—')) + line('Total HT', money(c[1] / 1.2), 1) + line('Total TTC', money(c[1])));
+  };
+  var tot = cat.g[1] + cat.a[1] + cat.p[1];
+  return '<div class="mbar"><button type="button" data-csm="-1" aria-label="Mois précédent">‹</button><h2>' + MOIS[S.csm.getMonth()] + ' ' + S.csm.getFullYear() + '</h2><button type="button" data-csm="1" aria-label="Mois suivant">›</button></div>' +
+    '<div class="kpi"><div><small>Total HT</small><b>' + money(tot / 1.2) + '</b></div><div><small>Total TTC</small><b>' + money(tot) + '</b></div></div>' +
+    block('Gasoil', cat.g) + block('Pleins perso', cat.p) + block('AdBlue', cat.a);
+}
 function layerShell(title, body, noHint) {
   return '<div class="layer"><header><div class="logo"><button type="button" class="back" data-act="close" aria-label="Retour">‹</button>' + esc(title) + '</div>' + document.getElementById('sync').outerHTML.replace('id="sync"', '') + '</header><div class="body">' + body + (noHint ? '' : '<p class="hint" style="margin-top:12px">Consultation seulement · les modifications se font sur l’ordinateur</p>') + '</div></div>';
 }
@@ -344,6 +367,8 @@ function renderLayer() {
     h = layerShell('Carnet d’entretien', vEntAll());
   } else if (F && F.view === 'vi') {
     h = layerShell('Vidanges', vVidanges());
+  } else if (F && F.view === 'conso') {
+    h = layerShell('Suivi conso', vConsoTel());
   } else if (F && F.view === 'aco') {
     if (!S.acm) S.acm = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
     var ac = byDateDesc(D.Acomptes || []).filter(function (r) { var d = parse(r.Date); return d && d.getMonth() === S.acm.getMonth() && d.getFullYear() === S.acm.getFullYear(); }), tot = 0;
@@ -392,6 +417,7 @@ document.addEventListener('click', function (e) {
   if (b.dataset.more) { S.open[b.dataset.more] = !S.open[b.dataset.more]; render(); return; }
   if (b.dataset.fiche) { var prev = S.fiche; S.fiche = { table: b.dataset.fiche, id: b.dataset.id, field: b.dataset.field || '', prev: prev }; push('fiche'); renderLayer(); return; }
   if (b.dataset.ptm) { S.gfsel = {}; S.ptm = new Date(S.ptm.getFullYear(), S.ptm.getMonth() + (+b.dataset.ptm), 1); renderLayer(); return; }
+  if (b.dataset.csm) { S.csm = new Date(S.csm.getFullYear(), S.csm.getMonth() + (+b.dataset.csm), 1); renderLayer(); return; }
   if (b.dataset.acm) { S.acm = new Date(S.acm.getFullYear(), S.acm.getMonth() + (+b.dataset.acm), 1); renderLayer(); return; }
   if (b.dataset.ffm) { S.ffm = new Date(S.ffm.getFullYear(), S.ffm.getMonth() + (+b.dataset.ffm), 1); render(); return; }
   if (b.dataset.month) { S.month = new Date(S.month.getFullYear(), S.month.getMonth() + (+b.dataset.month), 1); render(); return; }
