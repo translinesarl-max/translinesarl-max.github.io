@@ -297,7 +297,9 @@ function card(title, nb, inner) { return '<section class="card"><div class="band
 function congeRows(list) {
   return list.map(function (c) {
     var f = parse(c['Début']), t = parse(c.Fin) || f, k = !f ? '' : t < TODAY ? '' : f <= TODAY ? 'y' : days(f) <= 45 ? 'r' : 'g';
-    return '<div class="row ro"><span><span class="who">' + esc(c['Salarié']) + '</span><br><span class="what">' + esc(c.Type || 'Congés') + '</span></span><span class="when"><span class="pill ' + (c.Type === 'Congés' ? k : '') + '">' + (f ? fmt(f) : '—') + '</span>' + (t && +t !== +f ? '<small>au ' + fmt(t) + '</small>' : '') + '</span></div>';
+    var dc = function (d) { return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + (d.getFullYear() !== TODAY.getFullYear() ? '/' + String(d.getFullYear()).slice(2) : ''); };
+    var txt = !f ? '—' : t && +t !== +f ? 'du ' + dc(f) + ' au ' + dc(t) : dc(f);
+    return '<div class="row ro"><span class="who">' + esc(c['Salarié']) + '</span><span class="when"><span class="pill ' + (c.Type === 'Congés' ? k : '') + '">' + txt + '</span></span></div>';
   }).join('');
 }
 function acoRows(list, withName) {
@@ -326,7 +328,8 @@ function renderLayer() {
   var L = document.getElementById('layer'), h = '', F = S.fiche;
   if (F && F.view === 'conges') {
     var cg = sortCg(D.Conges || []), isC = function (c) { return c.Type === 'Congés'; };
-    h = layerShell('Congés et journées', card('Congés', cg.filter(isC).length, congeRows(cg.filter(isC)) || '<p class="empty">Aucun congé.</p>') + card('Journées', cg.filter(function (c) { return !isC(c); }).length, congeRows(cg.filter(function (c) { return !isC(c); })) || '<p class="empty">Aucune journée.</p>'));
+    var jm = cg.filter(function (c) { var d = parse(c['Début']); return !isC(c) && d && d.getMonth() === TODAY.getMonth() && d.getFullYear() === TODAY.getFullYear(); }); // journées du mois en cours seulement
+    h = layerShell('Congés et journées', card('Congés', cg.filter(isC).length, congeRows(cg.filter(isC)) || '<p class="empty">Aucun congé.</p>') + card('Journées', jm.length, congeRows(jm) || '<p class="empty">Aucune journée ce mois-ci.</p>'));
   } else if (F && F.view === 'ptab') {
     h = layerShell('Préfac TAB', vPrefacTab(), 1);
   } else if (F && F.view === 'ptch') {
@@ -353,13 +356,11 @@ function renderLayer() {
       var bx = statM(r['Vidange boîte']);
       h = layerShell('Vidanges ' + r['Véhicule'], card('Vidanges', null, dline('Vidange moteur', statM(r['Prochaine vidange']), F.field === 'Prochaine vidange') + dline('Vidange boîte', bx) + (kmTxt(r['Km boîte']) ? '<div class="row ro"><span class="who">Boîte (km)</span><span class="when"><span class="pill">' + kmTxt(r['Km boîte']) + '</span></span></div>' : '')) + vEntretien(r['Véhicule']));
     } else if (F.table === 'Vehicules') {
-      var vd = (D.Vidanges || []).filter(function (x) { return x['Véhicule'] === r['Véhicule']; })[0];
       h = layerShell(r['Véhicule'], card('Échéances', null, c.dates.map(function (f) { return dline(f === 'Mine' ? '<span class="mine">Mine</span>' : esc(f), stat(r[f]), F.field === f); }).join('') +
-        (vd ? dline('Vidange moteur', statM(vd['Prochaine vidange'])) : '') + (r.Pneus ? '<div class="row ro"><span class="who">Pneus</span><span class="when"><span class="pill">' + esc(r.Pneus) + '</span></span></div>' : '')) + vEntretien(r['Véhicule']));
+        (r.Pneus ? '<div class="row ro"><span class="who">Pneus</span><span class="when"><span class="pill">' + esc(r.Pneus) + '</span></span></div>' : '')) + vEntretien(r['Véhicule']));
     } else {
-      var who = r.Nom, cgs = sortCg((D.Conges || []).filter(function (x) { return x['Salarié'] === who; })), acs = byDateDesc((D.Acomptes || []).filter(function (x) { return x['Salarié'] === who; }));
-      h = layerShell(who, card('Échéances', null, c.dates.map(function (f) { return dline(esc(f), stat(r[f]), F.field === f); }).join('')) +
-        card('Congés et journées', cgs.length, congeRows(cgs) || '<p class="empty">Aucun congé ni journée.</p>') + card('Acomptes', acs.length, acoRows(acs, false) || '<p class="empty">Aucun acompte.</p>'));
+      var who = r.Nom;
+      h = layerShell(who, card('Échéances', null, c.dates.map(function (f) { return dline(esc(f), stat(r[f]), F.field === f); }).join('')));
     }
   }
   L.innerHTML = h;
