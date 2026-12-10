@@ -1,4 +1,4 @@
-var C = 'transline-tel-v56';
+var C = 'transline-tel-v57';
 var SHELL = ['./', './index.html', './style.css', './manifest.webmanifest', './logo-tab.png', './logo-geodis.png', '../icon-192.png', '../icon-512.png'];
 self.addEventListener('install', function (e) {
   self.skipWaiting();
