@@ -112,7 +112,7 @@ var ICON = {
 };
 function svg(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>'; }
 function renderNav() {
-  document.getElementById('nav').innerHTML = [['home','Accueil'],['fl','Flotte'],['pf','Préfac'],['ff','Factures'],['pl','Planning']].map(function (t) {
+  document.getElementById('nav').innerHTML = [['home','Accueil'],['fl','Flotte'],['pf','Préfac'],['pl','Planning']].map(function (t) {
     return '<button type="button" class="' + (S.tab === t[0] || (t[0] === 'fl' && (S.tab === 'tr' || S.tab === 'sal')) ? 'on' : '') + '" data-tab="' + t[0] + '">' + svg(t[0]) + t[1] + '</button>';
   }).join('');
 }
@@ -624,7 +624,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '48';
+var APPV = '84';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
