@@ -235,6 +235,22 @@ function vList(table) {
       (worst ? '<br><span class="what">' + esc(worst.f) + '</span>' : '') + '</span><span class="when">' + (worst ? '<span class="pill ' + worst.k + '">' + esc(worst.txt) + '</span><small>' + esc(worst.rel) + '</small>' : '—') + '</span></button>';
   }).join('') || '<p class="empty">Aucune fiche.</p>') + '</div></section>';
 }
+/* Salariés : fiches, ou amplitude réelle moyenne du mois (calculée par Transline), de la plus longue à la plus courte */
+function vSal() {
+  var t = S.salTab || 'fiches';
+  var bar = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + [['fiches', 'Fiches'], ['amp', 'Amplitudes']].map(function (x) { var on = t === x[0]; return '<button type="button" data-saltab="' + x[0] + '" aria-pressed="' + on + '" style="min-height:46px;border-radius:12px;font-size:16px;font-weight:800;border:1px solid ' + (on ? '#2563EB;background:#2563EB;color:#fff' : '#CBD5E1;background:#fff;color:#334155') + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  if (t === 'fiches') return bar + vList('Salaries');
+  var A = D.Amp || {}, ms = Object.keys(A).sort();
+  if (!ms.length) return bar + '<section class="card"><div class="band"><span>Amplitude moyenne</span></div><div class="list"><p class="empty">Pas encore de données. Elles arrivent à la prochaine mise à jour.</p></div></section>';
+  if (ms.indexOf(S.ampM) < 0) S.ampM = ms[ms.length - 1];
+  var i = ms.indexOf(S.ampM), m = A[S.ampM], d = parse(S.ampM + '-01');
+  var nav = function (k, txt, lab) { return '<button type="button"' + (ms[k] ? ' data-ampm="' + ms[k] + '"' : ' disabled style="opacity:.3"') + ' aria-label="' + lab + '">' + txt + '</button>'; };
+  var rows = Object.keys(m).sort(function (a, b) { return m[b][0] - m[a][0]; }).map(function (n, k) {
+    return '<div class="row ro" style="min-height:48px;padding:8px 4px"><span style="display:flex;align-items:center;gap:12px"><span style="width:28px;height:28px;border-radius:50%;background:#E2E8F0;color:#334155;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800">' + (k + 1) + '</span><span class="who">' + esc(n) + '</span></span><span class="when" style="display:flex;align-items:center;gap:12px"><span style="font-size:14px;font-weight:600;color:#475569">' + m[n][1] + ' j</span><span class="pill' + (m[n][0] > 720 ? ' r' : '') + '" style="font-size:15px;font-weight:800;min-width:82px;text-align:center">' + Math.floor(m[n][0] / 60) + ' h ' + String(m[n][0] % 60).padStart(2, '0') + '</span></span></div>';
+  }).join('');
+  return bar + '<div class="mbar">' + nav(i - 1, '‹', 'Mois précédent') + '<h2>' + MOIS[d.getMonth()] + ' ' + d.getFullYear() + '</h2>' + nav(i + 1, '›', 'Mois suivant') + '</div>' +
+    card('Amplitude moyenne par jour', null, rows + '<p class="empty" style="font-size:13px">Du premier départ du camion au dernier arrêt de la journée. En rouge au-dessus de 12 h.</p>');
+}
 function vBoot() {
   return '<div class="boot"><div class="t">T</div>' + (S.sync === 'err' ?
     '<div>Transline ne répond pas.<br>Vérifiez le réseau, ou que vous êtes connecté à Google dans Chrome.</div><button type="button" class="btn pri" data-act="retry">Réessayer</button><button type="button" class="btn" data-act="login">Se connecter à Google</button>' :
@@ -248,7 +264,7 @@ function render() {
   if (!D && S.tab !== 'dir') h = vBoot();
   else if (S.tab === 'pl') h = vPlanning();
   else if (S.tab === 'tr') h = vList('Vehicules');
-  else if (S.tab === 'sal') h = vList('Salaries');
+  else if (S.tab === 'sal') h = vSal();
   else if (S.tab === 'ff') h = vFFour();
   else if (S.tab === 'dir') h = '';
   else if (S.tab === 'fl') h = vFlotte();
@@ -427,7 +443,7 @@ document.addEventListener('click', function (e) {
   var b = e.target.closest('button,[data-act]'); if (!b) return;
   if (b.dataset.stop) return;
   var a = b.dataset.act;
-  if (b.dataset.flt) { push('tab'); S.tab = b.dataset.flt; S.fromFl = true; S.q = ''; window.scrollTo(0, 0); render(); return; }
+  if (b.dataset.flt) { push('tab'); S.tab = b.dataset.flt; S.salTab = 'fiches'; S.fromFl = true; S.q = ''; window.scrollTo(0, 0); render(); return; }
   if (b.dataset.tab) {
     S.fromFl = false;
     var t = b.dataset.tab; if (t === S.tab) { window.scrollTo(0, 0); return; }
@@ -437,6 +453,8 @@ document.addEventListener('click', function (e) {
   if (b.dataset.more) { S.open[b.dataset.more] = !S.open[b.dataset.more]; render(); return; }
   if (b.dataset.fiche) { var prev = S.fiche; S.fiche = { table: b.dataset.fiche, id: b.dataset.id, field: b.dataset.field || '', prev: prev }; push('fiche'); renderLayer(); return; }
   if (b.dataset.ptm) { S.gfsel = {}; S.ptm = new Date(S.ptm.getFullYear(), S.ptm.getMonth() + (+b.dataset.ptm), 1); renderLayer(); return; }
+  if (b.dataset.saltab) { S.salTab = b.dataset.saltab; window.scrollTo(0, 0); render(); return; }
+  if (b.dataset.ampm) { S.ampM = b.dataset.ampm; render(); return; }
   if (b.dataset.csm) { S.csm = new Date(S.csm.getFullYear(), S.csm.getMonth() + (+b.dataset.csm), 1); renderLayer(); return; }
   if (b.dataset.acm) { S.acm = new Date(S.acm.getFullYear(), S.acm.getMonth() + (+b.dataset.acm), 1); renderLayer(); return; }
   if (b.dataset.ffm) { S.ffm = new Date(S.ffm.getFullYear(), S.ffm.getMonth() + (+b.dataset.ffm), 1); render(); return; }
@@ -643,7 +661,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '89';
+var APPV = '90';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
