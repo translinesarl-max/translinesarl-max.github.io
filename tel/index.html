@@ -339,14 +339,17 @@ function vEntretien(veh) {
 function vConsoTel() {
   if (!S.csm) S.csm = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
   var excl = []; try { excl = JSON.parse(setting('perso_exclus') || '[]'); if (!Array.isArray(excl)) excl = []; } catch (e) { excl = []; }
-  var cat = { g: [0, 0, 0], a: [0, 0, 0], p: [0, 0, 0] }, sup = 0; // Gasoil = tout le gasoil (camions + pleins perso) ; Pleins perso = gasoil perso + super
+  var cat = { g: [0, 0, 0], a: [0, 0, 0], p: [0, 0, 0] }, sup = 0, ch = {}, tot = { L: 0, H: 0 }; // Gasoil = tout le gasoil (camions + pleins perso) ; Pleins perso = gasoil perso + super
   ((D && D.Carburant) || []).forEach(function (r) {
     var d = parse(r.Date); if (!d || d.getMonth() !== S.csm.getMonth() || d.getFullYear() !== S.csm.getFullYear()) return;
     var L = num(r.Litres), M = num(r['Montant TTC']), pr = r.Produit === 'AdBlue' || r.Produit === 'Essence' ? r.Produit : 'Gasoil';
     var add = function (k) { cat[k][0] += L; cat[k][1] += M; cat[k][2]++; };
     if (pr === 'AdBlue') add('a');
     else if (pr === 'Essence') { add('p'); sup += M; }
-    else { add('g'); if (L > 0 && L < 100 && excl.indexOf(r.id) < 0) add('p'); }
+    else {
+      add('g'); if (L > 0 && L < 100 && excl.indexOf(r.id) < 0) add('p');
+      else if (L > 0 && r.Conducteur) { var c = ch[r.Conducteur] = ch[r.Conducteur] || { L: 0, H: 0 }; c.L += L; c.H += M / 1.2; tot.L += L; tot.H += M / 1.2; }
+    }
   });
   var fL = function (n) { return n.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' L'; };
   var line = function (lab, val, strong) { return '<div class="row ro"><span class="who"' + (strong ? '' : ' style="font-weight:600;color:#475569"') + '>' + lab + '</span><span class="when"><span class="pill"' + (strong ? ' style="font-weight:800"' : '') + '>' + val + '</span></span></div>'; };
@@ -355,8 +358,18 @@ function vConsoTel() {
     if (!c[2]) return cd('<p class="empty">Aucun plein ce mois-ci.</p>');
     return cd(line('Litres', fL(c[0]), 1) + line('Total HT', money(c[1] / 1.2), 1) + line('Total TTC', money(c[1])));
   };
+  /* Classement des chauffeurs : mêmes règles que « Prix carburant » sur l'ordinateur (gasoil HT, sans les pleins perso) */
+  var classement = function () {
+    var n = Object.keys(ch).sort(function (a, b) { return ch[a].H / ch[a].L - ch[b].H / ch[b].L; }), pm = tot.L ? tot.H / tot.L : 0;
+    var p3 = function (x) { return x.toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' €'; };
+    var rows = n.map(function (k, i) {
+      var p = ch[k].H / ch[k].L, c = p <= pm - 0.03 ? 'g' : p >= pm + 0.03 ? 'r' : 'o';
+      return '<div class="row ro" style="min-height:44px;padding:8px 4px"><span style="display:flex;align-items:center;gap:12px"><span style="width:28px;height:28px;border-radius:50%;background:#E2E8F0;color:#334155;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800">' + (i + 1) + '</span><span class="who">' + esc(k.toLowerCase().replace(/(^|[\s-])\S/g, function (x) { return x.toUpperCase(); })) + '</span></span><span class="when"><span class="pill ' + c + '" style="font-size:15px;font-weight:800">' + p3(p) + '</span></span></div>';
+    }).join('');
+    return card('Du moins cher au plus cher', null, rows ? rows + '<p class="empty" style="font-size:13px">Prix moyen du litre HT, gasoil sans les pleins perso. Moyenne de la flotte : ' + p3(pm) + '.</p>' : '<p class="empty">Aucun plein ce mois-ci.</p>');
+  };
   return '<div class="mbar"><button type="button" data-csm="-1" aria-label="Mois précédent">‹</button><h2>' + MOIS[S.csm.getMonth()] + ' ' + S.csm.getFullYear() + '</h2><button type="button" data-csm="1" aria-label="Mois suivant">›</button></div>' +
-    block('Gasoil (perso compris)', cat.g, '#2563EB') + block('Pleins perso', cat.p, '#EA580C') + block('AdBlue', cat.a, '#16A34A');
+    block('Gasoil (perso compris)', cat.g, '#2563EB') + block('Pleins perso', cat.p, '#EA580C') + block('AdBlue', cat.a, '#16A34A') + classement();
 }
 function layerShell(title, body, noHint) {
   return '<div class="layer"><header><div class="logo"><button type="button" class="back" data-act="close" aria-label="Retour">‹</button>' + esc(title) + '</div>' + document.getElementById('sync').outerHTML.replace('id="sync"', '') + '</header><div class="body">' + body + (noHint ? '' : '<p class="hint" style="margin-top:12px">Consultation seulement · les modifications se font sur l’ordinateur</p>') + '</div></div>';
@@ -642,7 +655,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '87';
+var APPV = '88';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;
