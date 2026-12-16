@@ -30,9 +30,19 @@ document.body.appendChild(f);
 /* « Direct » et « Autres plannings » : des pages chargées une seule fois, montrées ou cachées par Transline */
 var DIRECT = 'https://script.google.com/macros/s/AKfycbySrfN2LnD9xPj5GdX8YXveioqEMpzCvvcrPb4yA6wZKyIQqJgP63An1c900iY0rpYm/exec';
 var PAGES = { direct: { u: DIRECT, t: 'Direct', w: 2000 }, plannings: { u: DIRECT + '?vue=plannings', t: 'Autres plannings', w: 15000 } };
+/* Case « Mails non lus » de l'accueil, posée à l'endroit que Transline indique */
+var MA = { u: DIRECT + '?vue=mails', f: null, r: null, g: false };
+function mailsPose() {
+  if (!MA.f) { if (!MA.r) return; MA.f = document.createElement('iframe'); MA.f.className = 'page'; MA.f.title = 'Mails non lus'; MA.f.style.background = 'transparent'; MA.f.src = MA.u; document.body.appendChild(MA.f); }
+  var s = MA.f.style, r = MA.r, px = function (v) { return Math.round(Number(v) || 0) + 'px'; };
+  if (MA.g) { s.left = s.top = '0'; s.width = s.height = '100%'; s.right = s.bottom = 'auto'; }
+  else if (r) { s.left = px(r.l); s.top = px(r.t); s.width = px(r.w); s.height = px(r.h); s.right = s.bottom = 'auto'; }
+  s.visibility = r || MA.g ? 'visible' : 'hidden';
+}
 function charger(p) { if (!p.f.src) p.f.src = p.u; }
 window.addEventListener('message', function (e) {
   var m = e.data || {};
+  if (m.type === 'mails-grand' && /^https:\/\/[\w-]+\.googleusercontent\.com$/.test(e.origin) && MA.f) { MA.g = !!m.on; mailsPose(); return; }
   if (m.type !== 'transline-direct' || !/^https:\/\/[\w-]+\.googleusercontent\.com$/.test(e.origin)) return;
   var vue = m.vue === 'plannings' ? 'plannings' : 'direct', l = Math.max(0, Number(m.left) || 0), t = Math.max(0, Number(m.top) || 0);
   Object.keys(PAGES).forEach(function (k) {
@@ -41,6 +51,7 @@ window.addEventListener('message', function (e) {
     if (on) { charger(p); p.f.style.left = l + 'px'; p.f.style.top = t + 'px'; p.f.style.width = 'calc(100% - ' + l + 'px)'; p.f.style.height = 'calc(100% - ' + t + 'px)'; }
     p.f.style.visibility = on ? 'visible' : 'hidden';
   });
+  MA.r = m.mails || null; mailsPose();
   e.source.postMessage({ type: 'direct-ok' }, e.origin);
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
