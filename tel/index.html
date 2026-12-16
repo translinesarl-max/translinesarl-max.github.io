@@ -106,16 +106,27 @@ var ICON = {
   sal: '<path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/>',
   cs: '<path d="M14 11h1a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0v-7l-3 -3"/><path d="M4 20v-14a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v14"/><path d="M3 20l12 0"/><path d="M18 7v1a1 1 0 0 0 1 1h1"/><path d="M4 11l10 0"/>',
   fl: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
+  dir: '<path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0z"/>',
   pf: '<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M9 13h6"/><path d="M9 17h4"/>',
   ff: '<path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2"/><path d="M14 8h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5m2 0v1.5m0 -9v1.5"/>',
   vi: '<path d="M7.502 19.423c2.602 2.105 6.395 2.105 8.996 0c2.602 -2.105 3.262 -5.708 1.566 -8.546l-4.89 -7.26c-.42 -.625 -1.287 -.803 -1.936 -.397a1.376 1.376 0 0 0 -.41 .397l-4.893 7.26c-1.695 2.838 -1.035 6.441 1.567 8.546z"/>'
 };
 function svg(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>'; }
 function renderNav() {
-  document.getElementById('nav').innerHTML = [['home','Accueil'],['fl','Flotte'],['pf','Préfac'],['pl','Planning']].map(function (t) {
+  document.getElementById('nav').innerHTML = [['home','Accueil'],['fl','Flotte'],['dir','Direct'],['pl','Planning']].map(function (t) {
     return '<button type="button" class="' + (S.tab === t[0] || (t[0] === 'fl' && (S.tab === 'tr' || S.tab === 'sal')) ? 'on' : '') + '" data-tab="' + t[0] + '">' + svg(t[0]) + t[1] + '</button>';
   }).join('');
 }
+/* ---------- Direct : la page Google, chargée au premier appui puis montrée ou cachée ---------- */
+var DIRECT = 'https://script.google.com/macros/s/AKfycbySrfN2LnD9xPj5GdX8YXveioqEMpzCvvcrPb4yA6wZKyIQqJgP63An1c900iY0rpYm/exec', dirF = null;
+function direct() {
+  var on = S.tab === 'dir';
+  if (on && !dirF) { dirF = document.createElement('iframe'); dirF.id = 'direct'; dirF.title = 'Direct'; dirF.src = DIRECT; document.body.insertBefore(dirF, document.getElementById('nav')); }
+  if (!dirF) return;
+  dirF.style.display = on ? 'block' : 'none';
+  if (on) { dirF.style.top = Math.round(document.getElementById('top').getBoundingClientRect().bottom) + 'px'; dirF.style.height = 'calc(100% - ' + dirF.style.top + ' - ' + document.getElementById('nav').offsetHeight + 'px)'; }
+}
+window.addEventListener('resize', direct);
 function renderSync() {
   var t = S.sync === 'ok' ? 'À jour' : S.sync === 'err' ? (D ? 'Pas à jour' : 'Pas de connexion') : 'Mise à jour…';
   document.querySelectorAll('.sync').forEach(function (el) { el.className = 'sync ' + S.sync; el.lastChild.textContent = t; });
@@ -233,11 +244,13 @@ function render() {
   TODAY = TODAY || today();
   renderNav(); renderSync(); renderTick();
   var m = document.getElementById('main'), h, g0 = document.getElementById('gw'), keep = g0 && S.tab === 'pl' ? [g0.scrollLeft, g0.scrollTop] : null;
-  if (!D) h = vBoot();
+  direct();
+  if (!D && S.tab !== 'dir') h = vBoot();
   else if (S.tab === 'pl') h = vPlanning();
   else if (S.tab === 'tr') h = vList('Vehicules');
   else if (S.tab === 'sal') h = vList('Salaries');
   else if (S.tab === 'ff') h = vFFour();
+  else if (S.tab === 'dir') h = '';
   else if (S.tab === 'fl') h = vFlotte();
   else if (S.tab === 'pf') h = '<section class="card"><div class="band"><span>Préfac</span></div><div class="list"><button type="button" class="row" data-view="ptab"><img src="logo-tab.png" alt="TAB" style="height:28px;width:auto;display:block"><span style="font-size:22px;color:#94A3B8">›</span></button><button type="button" class="row" data-view="pgf"><span class="who" style="display:flex;align-items:center;gap:10px"><img src="logo-geodis.png" alt="" style="height:26px;width:26px;display:block">GEODIS FRANCE</span><span style="font-size:22px;color:#94A3B8">›</span></button></div></section>';
   else h = vHome();
@@ -357,7 +370,8 @@ function renderLayer() {
     pm.forEach(function (c) { var w = c['Salarié'] || '—'; pc[w] = (pc[w] || 0) + 1; });
     var ptot = Object.keys(pc).sort(function (a, b) { return pc[b] - pc[a] || a.localeCompare(b, 'fr'); }).map(function (w) { return '<div class="row ro"><span class="who">' + esc(w) + '</span><span class="when"><span class="pill">' + pc[w] + ' jour' + (pc[w] > 1 ? 's' : '') + '</span></span></div>'; }).join('');
     var jm = cg.filter(function (c) { var d = parse(c['Début']); return !isC(c) && !isP(c) && d && d.getMonth() === TODAY.getMonth() && d.getFullYear() === TODAY.getFullYear(); }); // journées du mois en cours seulement
-    h = layerShell('Absences', card('Congés', cg.filter(isC).length, congeRows(cg.filter(isC)) || '<p class="empty">Aucun congé.</p>') + card('Journées', jm.length, congeRows(jm) || '<p class="empty">Aucune journée ce mois-ci.</p>') + card('Pêche — ' + MOIS[TODAY.getMonth()], pm.length, ptot || '<p class="empty">Aucun jour de pêche ce mois-ci.</p>'));
+    var cc = function (col, t, n, inner) { return card(t, n, inner).replace('<div class="band">', '<div class="band" style="background:' + col + '">'); };
+    h = layerShell('Absences', cc('#2563EB', 'Congés', cg.filter(isC).length, congeRows(cg.filter(isC)) || '<p class="empty">Aucun congé.</p>') + cc('#EA580C', 'Journées', jm.length, congeRows(jm) || '<p class="empty">Aucune journée ce mois-ci.</p>') + cc('#16A34A', 'Pêche — ' + MOIS[TODAY.getMonth()], pm.length, ptot || '<p class="empty">Aucun jour de pêche ce mois-ci.</p>'));
   } else if (F && F.view === 'ptab') {
     h = layerShell('Préfac TAB', vPrefacTab(), 1);
   } else if (F && F.view === 'ptch') {
@@ -628,7 +642,7 @@ loadCache();
 render();
 startPont();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
-var APPV = '86';
+var APPV = '87';
 function checkVersion() {
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = String(v || '').trim(); if (!v || v === APPV) return;

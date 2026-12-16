@@ -151,3 +151,4 @@ main.home .hb .row.c{height:var(--rh,44px);min-height:var(--rh,44px)}
 #top .sync.wait .dot{background:#C7D2E3}
 #top .tick{-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 92%,transparent)}
 #top .tick:not(:has(.run)){-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
+#direct{position:fixed;left:0;width:100%;border:0;background:#EEF1F5;z-index:4}
